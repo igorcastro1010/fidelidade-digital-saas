@@ -257,6 +257,7 @@ export default function CarteiraPage() {
                 <LoyaltyCard
                   key={card.cardId}
                   tenantName={card.tenantName}
+                  tenantSlug={card.tenantSlug}
                   tenantLogoUrl={card.tenantLogoUrl}
                   campaignName={card.campaignName}
                   rewardTitle={card.rewardTitle}
@@ -269,6 +270,7 @@ export default function CarteiraPage() {
                   stampIcon={card.stampIcon}
                   validUntil={card.validUntil}
                   rewardAvailable={card.status === "completed"}
+                  showShare
                   footerSlot={
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-mono text-[11px] text-white/70">

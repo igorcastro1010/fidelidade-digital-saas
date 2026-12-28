@@ -1,13 +1,15 @@
 "use client";
 
 import * as React from "react";
-import { AnimatePresence, motion } from "motion/react";
-import { CheckCircle2, Gift, Sparkles } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { CheckCircle2, Gift, Share2, Sparkles } from "lucide-react";
+import { toast } from "sonner";
 import { StampIcon } from "@/components/loyalty/stamp-icon";
 import { cn, formatDateBR, getInitials } from "@/lib/utils";
 
 export interface LoyaltyCardProps {
   tenantName: string;
+  tenantSlug?: string;
   tenantLogoUrl?: string | null;
   campaignName: string;
   rewardTitle: string;
@@ -21,12 +23,14 @@ export interface LoyaltyCardProps {
   validUntil?: string | Date | null;
   rewardAvailable?: boolean;
   compact?: boolean;
+  showShare?: boolean;
   footerSlot?: React.ReactNode;
   className?: string;
 }
 
 export function LoyaltyCard({
   tenantName,
+  tenantSlug,
   tenantLogoUrl,
   campaignName,
   rewardTitle,
@@ -40,11 +44,14 @@ export function LoyaltyCard({
   validUntil,
   rewardAvailable = false,
   compact = false,
+  showShare = false,
   footerSlot,
   className,
 }: LoyaltyCardProps) {
+  const prefersReduced = useReducedMotion();
   const safeTotal = Math.max(1, Math.min(20, stampsRequired));
   const safeCount = Math.max(0, Math.min(safeTotal, stampsCount));
+  const remaining = Math.max(0, safeTotal - safeCount);
   const pct = Math.round((safeCount / safeTotal) * 100);
   const completed = rewardAvailable || safeCount >= safeTotal;
 
@@ -57,11 +64,35 @@ export function LoyaltyCard({
           ? "grid-cols-5"
           : "grid-cols-5 sm:grid-cols-6";
 
+  const handleShare = async () => {
+    const shareUrl =
+      typeof window !== "undefined" && tenantSlug
+        ? `${window.location.origin}/c/${tenantSlug}`
+        : typeof window !== "undefined"
+          ? window.location.origin
+          : "";
+    // Compartilhamento seguro: nunca inclui códigos privados de resgate nem tokens QR
+    const text = completed
+      ? `Completei meu cartão "${campaignName}" em ${tenantName} pelo Seloo!`
+      : `Estou com ${safeCount}/${safeTotal} selos em "${campaignName}" (${tenantName}). Participe também:`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: `${tenantName} — ${campaignName}`, text, url: shareUrl });
+        return;
+      }
+      await navigator.clipboard.writeText(`${text} ${shareUrl}`.trim());
+      toast.success("Link público do cartão copiado!");
+    } catch {
+      // usuário cancelou compartilhamento
+    }
+  };
+
   return (
     <div
       className={cn(
         "relative overflow-hidden rounded-[22px] border border-white/10 text-white shadow-[0_14px_34px_rgba(0,0,0,0.16)]",
         compact ? "p-4" : "p-5 sm:p-6",
+        completed && !prefersReduced && "ring-2 ring-emerald-400/50",
         className,
       )}
       style={{ backgroundColor: cardColor }}
@@ -70,7 +101,7 @@ export function LoyaltyCard({
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full opacity-20 blur-3xl"
-        style={{ backgroundColor: stampColor }}
+        style={{ backgroundColor: completed ? "#34d399" : stampColor }}
       />
 
       <div className="relative z-10 flex items-start justify-between gap-3">
@@ -99,9 +130,22 @@ export function LoyaltyCard({
             </h3>
           </div>
         </div>
-        <span className="shrink-0 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-medium text-white/90 tabular-nums">
-          Ciclo {cycleNumber}
-        </span>
+        <div className="flex shrink-0 items-center gap-1.5">
+          {showShare && (
+            <button
+              type="button"
+              onClick={handleShare}
+              aria-label="Compartilhar cartão"
+              title="Compartilhar link público da campanha"
+              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white/85 transition-colors hover:bg-white/20"
+            >
+              <Share2 className="h-3.5 w-3.5" />
+            </button>
+          )}
+          <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-medium text-white/90 tabular-nums">
+            Ciclo {cycleNumber}
+          </span>
+        </div>
       </div>
 
       {/* Grade de selos */}
@@ -125,16 +169,20 @@ export function LoyaltyCard({
                 {filled ? (
                   <motion.div
                     key="filled"
-                    initial={{ scale: 0.4, opacity: 0, rotate: -18 }}
+                    initial={prefersReduced ? false : { scale: 0.4, opacity: 0, rotate: -18 }}
                     animate={{ scale: 1, opacity: 1, rotate: 0 }}
-                    transition={{ type: "spring", stiffness: 420, damping: 22 }}
+                    transition={
+                      prefersReduced
+                        ? { duration: 0 }
+                        : { type: "spring", stiffness: 420, damping: 22 }
+                    }
                   >
                     <StampIcon name={stampIcon} className="h-4 w-4 sm:h-5 sm:w-5" />
                   </motion.div>
                 ) : (
                   <motion.span
                     key="empty"
-                    initial={{ opacity: 0 }}
+                    initial={prefersReduced ? false : { opacity: 0 }}
                     animate={{ opacity: 1 }}
                     className="text-[11px] font-medium tabular-nums"
                   >
@@ -150,7 +198,7 @@ export function LoyaltyCard({
       {/* Barra de progresso e recompensa */}
       <div className="relative z-10 mt-5 space-y-2.5">
         <div className="flex items-center justify-between gap-2 text-xs">
-          <span className="inline-flex items-center gap-1.5 font-medium text-white/90">
+          <span className="inline-flex min-w-0 items-center gap-1.5 font-medium text-white/90">
             <Gift className="h-3.5 w-3.5 shrink-0" style={{ color: stampColor }} />
             <span className="truncate">{rewardTitle}</span>
           </span>
@@ -162,20 +210,29 @@ export function LoyaltyCard({
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/15">
           <motion.div
             className="h-full rounded-full"
-            style={{ backgroundColor: stampColor }}
+            style={{ backgroundColor: completed ? "#34d399" : stampColor }}
             initial={false}
             animate={{ width: `${pct}%` }}
-            transition={{ duration: 0.35, ease: "easeOut" }}
+            transition={prefersReduced ? { duration: 0 } : { duration: 0.35, ease: "easeOut" }}
           />
         </div>
+
+        {!completed && safeCount > 0 && (
+          <p className="text-[11px] font-medium text-white/80">
+            {remaining === 1
+              ? "Falta apenas 1 selo para desbloquear sua recompensa!"
+              : `Faltam ${remaining} selos para desbloquear sua recompensa.`}
+          </p>
+        )}
 
         <AnimatePresence>
           {completed && (
             <motion.div
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
+              initial={prefersReduced ? false : { opacity: 0, y: 6, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -4 }}
-              className="flex items-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-500/15 px-3 py-2 text-xs font-medium text-emerald-200"
+              transition={prefersReduced ? { duration: 0 } : { duration: 0.28 }}
+              className="flex items-center gap-2 rounded-xl border border-emerald-400/35 bg-emerald-500/18 px-3 py-2 text-xs font-medium text-emerald-100"
             >
               <Sparkles className="h-4 w-4 shrink-0" />
               <span>Meta concluída! Apresente seu cartão no balcão para resgatar.</span>
@@ -184,7 +241,7 @@ export function LoyaltyCard({
           )}
         </AnimatePresence>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-white/65">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-white/70">
           <span>{customerName ? `Cliente: ${customerName}` : "Cartão digital Seloo"}</span>
           <span>
             {validUntil ? `Válido até ${formatDateBR(validUntil)}` : "Sem data de validade"}
