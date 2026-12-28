@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.webp binary
+*.woff2 binary
+pnpm-lock.yaml linguist-generated=true -diff
+drizzle/meta/*.json linguist-generated=true
