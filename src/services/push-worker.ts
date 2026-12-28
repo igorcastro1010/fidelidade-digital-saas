@@ -34,7 +34,14 @@ export async function processPushBatch(deliver: Deliver) {
         and(
           eq(subs.userId, row.userId),
           eq(subs.active, true),
-          row.tenantId ? eq(subs.tenantId, row.tenantId) : undefined,
+          row.tenantId
+            ? or(
+                eq(subs.tenantId, row.tenantId),
+                ["new_stamp", "reward_available"].includes(row.category)
+                  ? isNull(subs.tenantId)
+                  : undefined,
+              )
+            : undefined,
           row.category === "birthday" ? eq(subs.birthdayConsent, true) : undefined,
         ),
       );

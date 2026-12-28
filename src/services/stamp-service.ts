@@ -357,7 +357,7 @@ export async function issueStamp(ctx: TenantContext, rawInput: unknown) {
     }
 
     const [consent] = await tx.select({ id: pushSubscriptions.id }).from(pushSubscriptions)
-      .where(and(eq(pushSubscriptions.userId, cust.userId), eq(pushSubscriptions.tenantId, ctx.tenantId),
+      .where(and(eq(pushSubscriptions.userId, cust.userId), or(isNull(pushSubscriptions.tenantId),eq(pushSubscriptions.tenantId, ctx.tenantId)),
         eq(pushSubscriptions.active, true))).limit(1);
     if (consent) {
       const prize = rewardUnlocked || bonusRewardsUnlocked.length > 0;
