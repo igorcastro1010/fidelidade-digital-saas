@@ -1,36 +1,54 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Seloo — Fidelidade Digital SaaS
 
-## Getting Started
+Plataforma SaaS multiempresa de fidelização digital com cartões de selos personalizados, QR Code antifraude, gestão de recompensas, relatórios com fórmulas transparentes, administração geral, assinaturas (Mercado Pago Sandbox) e PWA instalável.
 
-First, run the development server:
+- **Idioma:** Português brasileiro (`pt-BR`)
+- **Moeda:** Real brasileiro (`BRL`)
+- **Fuso padrão do piloto:** `America/Fortaleza`
+- **Custo inicial:** R$ 0,00 em desenvolvimento/validação local (PGlite embarcado, caixa de e-mail local e sandbox simulado)
 
+> Nota: o nome comercial **Seloo** foi selecionado para o projeto; a verificação de marca no INPI e disponibilidade de domínio estão pendentes. O estabelecimento **Jack Motos** é utilizado como piloto conceitual com dados fictícios.
+
+## Stack
+- **Frontend:** Next.js 16.5 (App Router), React 19, TypeScript strict, Tailwind CSS v4, Lucide React, Motion
+- **Backend:** Route Handlers, Server Actions, Zod
+- **Banco de Dados:** Drizzle ORM com PostgreSQL (Neon em produção / PGlite em dev e testes)
+- **Autenticação:** Better Auth (e-mail/senha, sessões seguras, recuperação de conta)
+- **Testes e Qualidade:** Vitest, Playwright, `@axe-core/playwright`, ESLint, Prettier
+- **PWA:** Web App Manifest, Service Worker com fallback offline e bloqueio de mutações sensíveis offline
+
+## Execução Local (zero credenciais externas)
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
+cp .env.example .env.local   # ajuste os segredos locais
+pnpm db:migrate
+pnpm db:seed
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Acesse `http://localhost:3000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Comandos úteis
+| Comando | Descrição |
+| --- | --- |
+| `pnpm dev` | Servidor de desenvolvimento |
+| `pnpm build` | Build de produção |
+| `pnpm lint` | Análise ESLint |
+| `pnpm typecheck` | Verificação TypeScript |
+| `pnpm test` | Testes unitários e integração (Vitest) |
+| `pnpm test:e2e` | Testes ponta a ponta (Playwright) |
+| `pnpm db:seed` | Popula planos e ambiente demo Jack Motos |
+| `pnpm knowledge:status` | Status do Graphify e Vault Obsidian local |
+| `pnpm knowledge:update` | Atualiza grafo Graphify localmente (sem LLM) |
+| `pnpm knowledge:sync` | Sincroniza blocos automáticos no Vault Obsidian |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Documentação
+Consulte [AGENTS.md](./AGENTS.md) e a pasta [`docs/`](./docs/PROJETO.md).
 
-## Learn More
+## Agentes e Conhecimento
+Este repositório é mantido em colaboração entre **Google Antigravity** e **OpenAI Codex**.
+As skills de projeto são rastreadas em `skills-lock.json` e restauráveis com `npx skills install`.
+O grafo estrutural (Graphify) e o Vault privado do Obsidian permanecem fora do Git.
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Licença
+Nenhuma licença open source foi definida. Todos os direitos reservados até definição explícita.
