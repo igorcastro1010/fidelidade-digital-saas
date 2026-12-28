@@ -16,12 +16,12 @@ const VIEWPORTS = [
 
 const SCREENSHOT_DIR = path.resolve(process.cwd(), "test-results", "screenshots");
 
-test.describe("Seloo — E2E, Responsividade e Acessibilidade", () => {
+test.describe("Seloo — E2E, Responsividade, Temas e Acessibilidade", () => {
   test.beforeAll(() => {
     fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
   });
 
-  test("landing page e /demo sem erros de console nem overflow nos 8 viewports", async ({
+  test("landing page e /demo nos 8 viewports (claro e escuro) + páginas legais + /c/jack-motos", async ({
     page,
   }) => {
     const consoleErrors: string[] = [];
@@ -38,32 +38,47 @@ test.describe("Seloo — E2E, Responsividade e Acessibilidade", () => {
       expect(overflow, `Overflow horizontal em ${vp.width}px na /`).toBe(false);
     }
 
-    // Capturas da landing
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/", { waitUntil: "networkidle" });
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "landing-desktop.png"), fullPage: true });
+
+    // Valida tema escuro
+    await page.getByRole("button", { name: /tema escuro/i }).click();
+    await expect(page.locator("html")).toHaveClass(/dark/);
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "landing-dark.png"), fullPage: true });
+    await page.getByRole("button", { name: /tema claro/i }).click();
 
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/", { waitUntil: "networkidle" });
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "landing-mobile.png"), fullPage: true });
 
+    // Páginas legais e página pública Jack Motos
+    await page.goto("/privacidade", { waitUntil: "networkidle" });
+    await expect(page.getByText("Política de Privacidade — Seloo")).toBeVisible();
+    await expect(page.getByText(/revisão jurídica pendente/i)).toBeVisible();
+
+    await page.goto("/termos", { waitUntil: "networkidle" });
+    await expect(page.getByText("Termos de Uso — Seloo")).toBeVisible();
+
+    await page.goto("/c/jack-motos", { waitUntil: "networkidle" });
+    await expect(page.getByText("Fidelidade Jack Motos")).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "public-jack-motos.png"), fullPage: true });
+
     // Simulador /demo interativo
+    await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/demo", { waitUntil: "networkidle" });
     await page.getByRole("button", { name: "Simular selo" }).click();
     await page.getByRole("button", { name: "Simular selo" }).click();
     await page.getByRole("button", { name: "Simular selo" }).click();
     await expect(page.getByText(/Meta concluída!/i)).toBeVisible();
-    await page.setViewportSize({ width: 1280, height: 800 });
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "demo-completed.png"), fullPage: true });
-
-    // Resgate inicia ciclo 2
     await page.getByRole("button", { name: "Validar resgate" }).click();
     await expect(page.getByText("Ciclo 2")).toBeVisible();
 
     expect(consoleErrors).toEqual([]);
   });
 
-  test("auditoria de acessibilidade (axe-core) em / e /demo e PWA manifest", async ({
+  test("auditoria de acessibilidade (axe-core) e PWA manifest/SW/offline", async ({
     page,
     request,
   }) => {
@@ -86,65 +101,86 @@ test.describe("Seloo — E2E, Responsividade e Acessibilidade", () => {
     expect(serious, JSON.stringify(serious.map((v) => v.id))).toEqual([]);
   });
 
-  test("fluxo real autenticado: proprietário Jack Motos, relatórios e cliente", async ({ page }) => {
-    // Login como dono da Jack Motos (seedado)
+  test("fluxo proprietário: painel, campanhas + cartaz A4/A5, equipe, assinatura, config e resgate por código", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/login", { waitUntil: "networkidle" });
     await page.fill("#login-email", "dono@jackmotos.demo");
     await page.fill("#login-password", process.env.SEED_DEMO_PASSWORD || "SelooDemo@2026");
     await page.getByRole("button", { name: "Entrar" }).click();
     await page.waitForURL("**/painel", { timeout: 15000 });
-    await expect(page.getByText("Jack Motos")).toBeVisible();
     await expect(page.getByText("Total de clientes")).toBeVisible();
-    await expect(page.getByText("Atividade recente")).toBeVisible();
-    await page.setViewportSize({ width: 1440, height: 900 });
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "painel-dashboard.png"), fullPage: true });
 
-    // Operação de balcão
-    await page.goto("/painel/operacao", { waitUntil: "networkidle" });
-    await expect(page.getByText("Operação de balcão")).toBeVisible();
-    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "painel-operacao.png"), fullPage: true });
+    // Campanhas + Cartaz A4/A5
+    await page.goto("/painel/campanhas", { waitUntil: "networkidle" });
+    await expect(page.getByText("Fidelidade Jack Motos")).toBeVisible();
+    await page.getByRole("button", { name: /Cartaz QR/i }).first().click();
+    await expect(page.getByText(/Imprimir cartaz A4/i)).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "painel-cartaz-a4.png"), fullPage: true });
+    await page.getByRole("button", { name: "Fechar janela" }).click();
 
-    // Relatórios
-    await page.goto("/painel/relatorios", { waitUntil: "networkidle" });
-    await expect(page.getByText("Evolução mensal de selos")).toBeVisible();
-    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "painel-relatorios.png"), fullPage: true });
+    // Operação de balcão: consulta manual por redeemCode com prévia
+    await page.goto("/painel/operacao", { waitUntil: "networkidle" });
+    await page.fill("#op-redeem-code", "JM-FREE-DEMO");
+    await page.getByRole("button", { name: "Consultar" }).click();
+    await expect(page.getByText("Recompensa localizada!")).toBeVisible();
+    await expect(page.getByText("Confirmar resgate")).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "painel-operacao-preview.png"), fullPage: true });
+
+    // Equipe, Assinatura, Configurações
+    await page.goto("/painel/equipe", { waitUntil: "networkidle" });
+    await expect(page.getByText("Membros da equipe")).toBeVisible();
+
+    await page.goto("/painel/assinatura", { waitUntil: "networkidle" });
+    await expect(page.getByText("Consumo do plano")).toBeVisible();
+
+    await page.goto("/painel/configuracoes", { waitUntil: "networkidle" });
+    await expect(page.getByText("Modalidades de fidelidade")).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "painel-configuracoes.png"), fullPage: true });
+
+    // Menu mobile "Mais" bottom sheet
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/painel", { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "Abrir mais opções" }).click();
+    await expect(page.getByRole("dialog", { name: /Mais opções/i })).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "painel-mobile-more.png"), fullPage: true });
   });
 
-  test("fluxo autenticado cliente (/carteira mobile) e super admin (/admin desktop)", async ({
-    page,
-  }) => {
-    // 1. Cliente em viewport mobile (375x812)
+  test("fluxo cliente (/carteira mobile) e super admin (/admin 6 abas)", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/login", { waitUntil: "networkidle" });
     await page.fill("#login-email", "cliente@seloo.demo");
     await page.fill("#login-password", process.env.SEED_DEMO_PASSWORD || "SelooDemo@2026");
     await page.getByRole("button", { name: "Entrar" }).click();
     await page.waitForURL("**/carteira", { timeout: 15000 });
-    await expect(page.getByText("Minha carteira")).toBeVisible();
     await expect(page.getByText("Fidelidade Jack Motos")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Instalar aplicativo" })).toBeVisible();
+    await expect(page.getByText(/Faltam 3 selos/i)).toBeVisible();
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "carteira-mobile.png"), fullPage: true });
 
-    // Abre modal de QR Code efêmero
-    await page.getByRole("button", { name: "Mostrar QR Code" }).first().click();
-    await expect(page.getByText(/expira em 5 minutos/i)).toBeVisible();
+    // Guia de instalação
+    await page.getByRole("button", { name: "Instalar aplicativo" }).click();
+    await expect(page.getByText(/iPhone \/ iPad/i)).toBeVisible();
     await page.getByRole("button", { name: "Fechar janela" }).click();
 
-    // Logout cliente antes de logar como admin
     await page.getByRole("button", { name: "Sair" }).click();
     await page.waitForURL("http://127.0.0.1:3000/", { timeout: 10000 });
 
-    // 2. Super Administrador em desktop (1440x900)
+    // Super Admin com 6 abas + modal editar plano
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/login", { waitUntil: "networkidle" });
     await page.fill("#login-email", "admin@seloo.demo");
     await page.fill("#login-password", process.env.SEED_DEMO_PASSWORD || "SelooDemo@2026");
     await page.getByRole("button", { name: "Entrar" }).click();
     await page.waitForURL("**/admin", { timeout: 15000 });
-    await expect(page.getByText("Super Admin")).toBeVisible();
-    await expect(page.getByText("Empresas ativas")).toBeVisible();
-    await page.getByRole("tab", { name: "Empresas" }).click();
+    await page.getByRole("tab", { name: "Planos" }).click();
+    await expect(page.getByRole("button", { name: "Editar plano" }).first()).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "admin-planos.png"), fullPage: true });
+    await page.getByRole("tab", { name: "Assinaturas" }).click();
+    await page.getByRole("tab", { name: "Pagamentos" }).click();
+    await page.getByRole("tab", { name: "Estabelecimentos" }).click();
     await expect(page.getByText("Jack Motos")).toBeVisible();
-    await page.getByRole("tab", { name: "Visão geral" }).click();
-    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "admin-panel.png"), fullPage: true });
   });
 });

@@ -73,6 +73,7 @@ export async function issueStamp(ctx: TenantContext, rawInput: unknown) {
       stamp: existingStamp,
       card: existingCard,
       rewardUnlocked: null,
+      bonusRewardsUnlocked: [],
       duplicate: true,
     };
   }
@@ -240,7 +241,7 @@ export async function issueStamp(ctx: TenantContext, rawInput: unknown) {
         .from(stamps)
         .where(eq(stamps.idempotencyKey, input.idempotencyKey))
         .limit(1);
-      return { stamp: dup, card: cardRow, rewardUnlocked: null, duplicate: true };
+      return { stamp: dup, card: cardRow, rewardUnlocked: null, bonusRewardsUnlocked: [], duplicate: true };
     }
 
     // Atualização atômica condicional respeitando stampsRequired
