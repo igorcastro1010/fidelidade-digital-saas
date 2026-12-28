@@ -4,6 +4,7 @@ import { z } from "zod";
 import { ensureDbReady } from "@/db";
 import {
   auditLogs,
+  campaignRewards,
   campaigns,
   customers,
   ephemeralTokens,
@@ -264,6 +265,41 @@ export async function issueStamp(ctx: TenantContext, rawInput: unknown) {
     }
 
     let rewardUnlocked = null;
+    const bonusRewardsUnlocked: typeof rewards.$inferSelect[] = [];
+
+    // V1.2.2 — Verifica níveis intermediários (múltiplas recompensas) atingidos exatamente neste selo
+    const tierMatches = await tx
+      .select()
+      .from(campaignRewards)
+      .where(
+        and(
+          eq(campaignRewards.campaignId, camp.id),
+          eq(campaignRewards.tenantId, ctx.tenantId),
+          eq(campaignRewards.stampsThreshold, updatedCard.stampsCount),
+          eq(campaignRewards.active, true),
+        ),
+      );
+
+    for (const tier of tierMatches) {
+      if (tier.stampsThreshold < camp.stampsRequired) {
+        const [bonus] = await tx
+          .insert(rewards)
+          .values({
+            id: crypto.randomUUID(),
+            tenantId: ctx.tenantId,
+            campaignId: camp.id,
+            cardId: updatedCard.id,
+            customerId: cust.id,
+            title: tier.title,
+            redeemCode: `SL-${crypto.randomBytes(3).toString("hex").toUpperCase()}-${crypto.randomBytes(2).toString("hex").toUpperCase()}`,
+            status: "available",
+            note: `Nível intermediário: ${tier.stampsThreshold} selos`,
+          })
+          .returning();
+        bonusRewardsUnlocked.push(bonus);
+      }
+    }
+
     if (updatedCard.stampsCount >= camp.stampsRequired) {
       await tx
         .update(loyaltyCards)
@@ -302,6 +338,7 @@ export async function issueStamp(ctx: TenantContext, rawInput: unknown) {
         customerId: cust.id,
         stampsCount: updatedCard.stampsCount,
         stampsRequired: camp.stampsRequired,
+        bonusRewardsUnlocked: bonusRewardsUnlocked.length,
         source,
       },
     });
@@ -310,6 +347,7 @@ export async function issueStamp(ctx: TenantContext, rawInput: unknown) {
       stamp: insertedStamps[0],
       card: updatedCard,
       rewardUnlocked,
+      bonusRewardsUnlocked,
       duplicate: false,
     };
   });
