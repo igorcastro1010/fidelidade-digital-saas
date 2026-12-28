@@ -52,14 +52,14 @@ export default function ClientesPage() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {customers.map((c) => (
             <Card key={c.id}>
               <CardContent className="space-y-3 pt-5">
-                <div className="flex items-start justify-between gap-2">
+                <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="truncate font-semibold text-foreground">{c.displayName}</p>
-                    <p className="truncate text-xs text-muted-foreground">{c.email}</p>
+                    <p className="break-all font-semibold text-foreground">{c.displayName}</p>
+                    <p className="break-all text-xs text-muted-foreground">{c.email}</p>
                   </div>
                   <Badge variant="outline" className="font-mono">
                     {c.publicCode}
@@ -67,7 +67,7 @@ export default function ClientesPage() {
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {c.cards.map((card) => (
-                    <Badge key={card.cardId} variant="accent">
+                    <Badge key={card.cardId} className="whitespace-normal wrap-anywhere" variant="accent">
                       {card.campaignName}: {card.stampsCount}/{card.stampsRequired}
                     </Badge>
                   ))}

@@ -22,6 +22,16 @@ export function Dialog({
   children,
   className,
 }: DialogProps) {
+  const dialog = React.useRef<HTMLDivElement>(null);
+  const heading = React.useId();
+  React.useEffect(() => {
+    if (!open) return;
+    const previous = document.activeElement;
+    dialog.current?.focus();
+    return () => {
+      if (previous instanceof HTMLElement) previous.focus();
+    };
+  }, [open]);
   React.useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -36,27 +46,45 @@ export function Dialog({
   return (
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-3 backdrop-blur-[2px] sm:items-center sm:p-4"
+      ref={dialog}
+      tabIndex={-1}
+      onKeyDown={(event) => {
+        if (event.key !== "Tab") return;
+        const nodes = Array.from(
+          event.currentTarget.querySelectorAll<HTMLElement>(
+            'a[href], button:enabled, input:enabled, select:enabled, textarea:enabled, [tabindex="0"]',
+          ),
+        ).filter((node) => node.getClientRects().length);
+        const first = nodes[0],
+          last = nodes[nodes.length - 1];
+        if (!first || !last) return;
+        if (event.shiftKey && (event.target === first || event.target === dialog.current)) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && event.target === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }}
       role="dialog"
       aria-modal="true"
-      aria-labelledby="dialog-title"
+      aria-labelledby={heading}
       onClick={(e) => {
         if (e.target === e.currentTarget) onOpenChange(false);
       }}
     >
       <div
         className={cn(
-          "max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-surface p-5 shadow-xl sm:p-6",
+          "border-border bg-surface max-h-[90dvh] w-full max-w-lg min-w-0 overflow-y-auto rounded-2xl border p-5 shadow-xl sm:p-6",
           className,
         )}
       >
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
-            <h2 id="dialog-title" className="text-base font-semibold text-foreground">
+            <h2 id={heading} className="text-foreground text-base font-semibold">
               {title}
             </h2>
-            {description && (
-              <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
-            )}
+            {description && <p className="text-muted-foreground mt-0.5 text-sm">{description}</p>}
           </div>
           <Button
             variant="ghost"

@@ -198,7 +198,7 @@ export default function CampanhasPage() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           {campaigns.map((camp) => (
             <div key={camp.id} className="space-y-3">
               <LoyaltyCard

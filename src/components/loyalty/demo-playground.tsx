@@ -133,7 +133,7 @@ export function DemoPlayground({ allowLogin = false }: { allowLogin?: boolean })
 
   return (
     <div className="space-y-8">
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
       {/* Prévia do cartão */}
       <div className="space-y-4 lg:col-span-7">
         <LoyaltyCard

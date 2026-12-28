@@ -104,7 +104,7 @@ export function LoyaltyCard({
         style={{ backgroundColor: completed ? "#34d399" : stampColor }}
       />
 
-      <div className="relative z-10 flex items-start justify-between gap-3">
+      <div className="relative z-10 flex flex-wrap items-start justify-between gap-2">
         <div className="flex min-w-0 items-center gap-3">
           {tenantLogoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -122,10 +122,10 @@ export function LoyaltyCard({
             </div>
           )}
           <div className="min-w-0">
-            <p className="truncate text-[11px] font-medium tracking-wider text-white/70 uppercase">
+            <p className="wrap-anywhere text-[11px] font-medium tracking-wider text-white/70 uppercase">
               {tenantName}
             </p>
-            <h3 className="truncate text-base font-semibold tracking-tight text-white">
+            <h3 className="wrap-anywhere text-base font-semibold tracking-tight text-white">
               {campaignName}
             </h3>
           </div>
@@ -200,7 +200,7 @@ export function LoyaltyCard({
         <div className="flex items-center justify-between gap-2 text-xs">
           <span className="inline-flex min-w-0 items-center gap-1.5 font-medium text-white/90">
             <Gift className="h-3.5 w-3.5 shrink-0" style={{ color: stampColor }} />
-            <span className="truncate">{rewardTitle}</span>
+            <span className="wrap-anywhere">{rewardTitle}</span>
           </span>
           <span className="shrink-0 font-semibold text-white tabular-nums">
             {safeCount}/{safeTotal}

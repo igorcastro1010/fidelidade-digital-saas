@@ -205,7 +205,7 @@ export default function CarteiraPage() {
 
         <form onSubmit={handleJoinCode} className="flex gap-2">
           <Input
-            placeholder="Tem um código de campanha? Ex.: JACK-OLEO-DEMO"
+            placeholder="Código da campanha"
             value={joinCode}
             onChange={(e) => setJoinCode(e.target.value)}
             aria-label="Código de adesão"
