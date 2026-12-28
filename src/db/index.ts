@@ -24,7 +24,7 @@ function getPgliteTarget(): string {
   if (process.env.VITEST) return "memory://";
   if (custom) {
     if (custom === "memory://" || custom.startsWith("idb://")) return custom;
-    const resolved = path.resolve(process.cwd(), custom);
+    const resolved = path.resolve(/*turbopackIgnore: true*/ process.cwd(), custom);
     fs.mkdirSync(resolved, { recursive: true });
     return resolved;
   }

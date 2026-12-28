@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  ...(process.env.SELOO_LOW === "1" ? {
+    experimental: { cpus: 1 },
+    cacheMaxMemorySize: 16 * 1024 * 1024,
+  } : {}),
   serverExternalPackages: ["@electric-sql/pglite"],
   images: {
     unoptimized: true,
