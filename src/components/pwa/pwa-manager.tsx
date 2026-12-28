@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Bell, Download, RefreshCw } from "lucide-react";
+import { Bell, CheckCircle2, Download, RefreshCw, Share2, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -11,52 +11,96 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
 
-export function PwaManager() {
+interface PwaContextValue {
+  isStandalone: boolean;
+  canNativeInstall: boolean;
+  triggerInstall: () => Promise<void>;
+  openGuide: () => void;
+}
+
+const PwaContext = React.createContext<PwaContextValue>({
+  isStandalone: false,
+  canNativeInstall: false,
+  triggerInstall: async () => {},
+  openGuide: () => {},
+});
+
+export function usePwaInstall() {
+  return React.useContext(PwaContext);
+}
+
+function detectStandalone(): boolean {
+  if (typeof window === "undefined") return false;
+  const mq = window.matchMedia?.("(display-mode: standalone)").matches ?? false;
+  const iosStandalone = (window.navigator as unknown as { standalone?: boolean }).standalone === true;
+  return mq || iosStandalone;
+}
+
+export function PwaManager({ children }: { children?: React.ReactNode }) {
   const [deferredPrompt, setDeferredPrompt] = React.useState<BeforeInstallPromptEvent | null>(null);
   const [updateWaiting, setUpdateWaiting] = React.useState<ServiceWorker | null>(null);
   const [guideOpen, setGuideOpen] = React.useState(false);
+  const [isStandalone, setIsStandalone] = React.useState(false);
 
   React.useEffect(() => {
-    if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
+    if (typeof window === "undefined") return;
+    const standalone = detectStandalone();
+    queueMicrotask(() => setIsStandalone(standalone));
 
-    navigator.serviceWorker
-      .register("/sw.js")
-      .then((reg) => {
-        if (reg.waiting) setUpdateWaiting(reg.waiting);
-        reg.addEventListener("updatefound", () => {
-          const worker = reg.installing;
-          if (!worker) return;
-          worker.addEventListener("statechange", () => {
-            if (worker.state === "installed" && navigator.serviceWorker.controller) {
-              setUpdateWaiting(worker);
-            }
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker
+        .register("/sw.js")
+        .then((reg) => {
+          if (reg.waiting) setUpdateWaiting(reg.waiting);
+          reg.addEventListener("updatefound", () => {
+            const worker = reg.installing;
+            if (!worker) return;
+            worker.addEventListener("statechange", () => {
+              if (worker.state === "installed" && navigator.serviceWorker.controller) {
+                setUpdateWaiting(worker);
+              }
+            });
           });
+        })
+        .catch(() => {
+          // Silencioso em contexto não seguro
         });
-      })
-      .catch(() => {
-        // Silencioso se SW não puder registrar em contexto inseguro
-      });
+    }
 
     const onBeforeInstall = (e: Event) => {
       e.preventDefault();
       setDeferredPrompt(e as BeforeInstallPromptEvent);
     };
+    const onAppInstalled = () => {
+      setIsStandalone(true);
+      setDeferredPrompt(null);
+      toast.success("Seloo instalado na sua tela inicial!");
+    };
+    const onOpenGuideEvent = () => setGuideOpen(true);
+
     window.addEventListener("beforeinstallprompt", onBeforeInstall);
-    return () => window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+    window.addEventListener("appinstalled", onAppInstalled);
+    window.addEventListener("seloo:open-install-guide", onOpenGuideEvent);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+      window.removeEventListener("appinstalled", onAppInstalled);
+      window.removeEventListener("seloo:open-install-guide", onOpenGuideEvent);
+    };
   }, []);
 
-  const handleInstall = async () => {
+  const triggerInstall = React.useCallback(async () => {
     if (deferredPrompt) {
       await deferredPrompt.prompt();
       const choice = await deferredPrompt.userChoice;
       if (choice.outcome === "accepted") {
+        setIsStandalone(true);
         toast.success("Seloo instalado na sua tela inicial!");
       }
       setDeferredPrompt(null);
       return;
     }
     setGuideOpen(true);
-  };
+  }, [deferredPrompt]);
 
   const handleUpdate = () => {
     updateWaiting?.postMessage({ type: "SKIP_WAITING" });
@@ -70,16 +114,25 @@ export function PwaManager() {
     }
     const perm = await Notification.requestPermission();
     if (perm === "granted") {
-      toast.success("Notificações ativadas!");
+      toast.success("Permissão de notificações ativada!");
     } else {
       toast.info("Permissão de notificações não concedida.");
     }
   };
 
   return (
-    <>
+    <PwaContext.Provider
+      value={{
+        isStandalone,
+        canNativeInstall: Boolean(deferredPrompt),
+        triggerInstall,
+        openGuide: () => setGuideOpen(true),
+      }}
+    >
+      {children}
+
       {updateWaiting && (
-        <div className="fixed right-4 bottom-20 z-50 flex items-center gap-2 rounded-2xl border border-border bg-surface p-3 shadow-lg lg:bottom-4">
+        <div className="fixed right-4 bottom-24 z-50 flex items-center gap-2 rounded-2xl border border-border bg-surface p-3 shadow-lg lg:bottom-4">
           <span className="text-xs font-medium text-foreground">Nova versão disponível</span>
           <Button size="sm" variant="accent" onClick={handleUpdate}>
             <RefreshCw className="h-3.5 w-3.5" />
@@ -88,42 +141,85 @@ export function PwaManager() {
         </div>
       )}
 
-      {deferredPrompt && (
-        <div className="fixed bottom-20 left-4 z-40 lg:bottom-4">
-          <Button size="sm" variant="default" className="shadow-lg" onClick={handleInstall}>
-            <Download className="h-3.5 w-3.5" />
-            Instalar Seloo
-          </Button>
-        </div>
-      )}
-
       <Dialog
         open={guideOpen}
         onOpenChange={setGuideOpen}
-        title="Instalar o Seloo no celular"
-        description="Acesse sua carteira direto da tela inicial, sem precisar de loja de aplicativos."
+        title="Instalar o aplicativo Seloo"
+        description="Tenha seus cartões de fidelidade sempre à mão direto na tela inicial."
       >
         <div className="space-y-4 text-sm text-muted-foreground">
-          <div className="rounded-xl bg-surface-muted p-3.5">
-            <p className="font-semibold text-foreground">iPhone (Safari)</p>
-            <p className="mt-1 text-xs">
-              Toque em <strong>Compartilhar</strong> e depois em{" "}
-              <strong>Adicionar à Tela de Início</strong>.
-            </p>
+          {isStandalone ? (
+            <div className="flex items-center gap-2 rounded-xl bg-success-soft p-3.5 text-success">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              <span className="text-xs font-medium">O aplicativo já está instalado neste dispositivo.</span>
+            </div>
+          ) : (
+            <>
+              <div className="flex items-start gap-3 rounded-xl bg-surface-muted p-3.5">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface text-foreground">
+                  <Share2 className="h-4 w-4" />
+                </span>
+                <div>
+                  <p className="font-semibold text-foreground">iPhone / iPad (Safari)</p>
+                  <p className="mt-1 text-xs leading-relaxed">
+                    1. Toque no ícone <strong>Compartilhar</strong> na barra inferior do Safari.
+                    <br />
+                    2. Role e toque em <strong>Adicionar à Tela de Início</strong>.
+                    <br />
+                    3. Confirme tocando em <strong>Adicionar</strong>.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3 rounded-xl bg-surface-muted p-3.5">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface text-foreground">
+                  <Smartphone className="h-4 w-4" />
+                </span>
+                <div>
+                  <p className="font-semibold text-foreground">Android (Chrome)</p>
+                  <p className="mt-1 text-xs leading-relaxed">
+                    1. Toque no menu <strong>⋮</strong> no canto superior direito.
+                    <br />
+                    2. Escolha <strong>Instalar aplicativo</strong> ou{" "}
+                    <strong>Adicionar à tela inicial</strong>.
+                    <br />
+                    3. Confirme a instalação.
+                  </p>
+                </div>
+              </div>
+            </>
+          )}
+
+          <div className="flex flex-wrap gap-2">
+            {deferredPrompt && !isStandalone && (
+              <Button variant="accent" size="sm" onClick={triggerInstall}>
+                <Download className="h-3.5 w-3.5" />
+                Instalar agora
+              </Button>
+            )}
+            <Button variant="outline" size="sm" onClick={handleNotifications}>
+              <Bell className="h-3.5 w-3.5" />
+              Ativar notificações
+            </Button>
           </div>
-          <div className="rounded-xl bg-surface-muted p-3.5">
-            <p className="font-semibold text-foreground">Android (Chrome)</p>
-            <p className="mt-1 text-xs">
-              Abra o menu (<strong>⋮</strong>) e toque em{" "}
-              <strong>Instalar aplicativo</strong> ou <strong>Adicionar à tela inicial</strong>.
-            </p>
-          </div>
-          <Button variant="outline" size="sm" onClick={handleNotifications}>
-            <Bell className="h-3.5 w-3.5" />
-            Ativar notificações (opcional)
-          </Button>
         </div>
       </Dialog>
-    </>
+    </PwaContext.Provider>
+  );
+}
+
+export function InstallAppButton({ className }: { className?: string }) {
+  const { isStandalone, triggerInstall } = usePwaInstall();
+  if (isStandalone) return null;
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      className={className}
+      onClick={() => triggerInstall()}
+    >
+      <Download className="h-3.5 w-3.5" />
+      Instalar aplicativo
+    </Button>
   );
 }

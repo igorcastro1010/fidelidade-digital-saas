@@ -53,9 +53,18 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           enableSystem
           disableTransitionOnChange
         >
-          {children}
-          <PwaManager />
-          <Toaster position="top-center" richColors closeButton />
+          <PwaManager>
+            {children}
+          </PwaManager>
+          <Toaster
+            position="bottom-center"
+            richColors
+            closeButton
+            toastOptions={{
+              className: "mb-16 lg:mb-2",
+              duration: 3500,
+            }}
+          />
         </ThemeProvider>
       </body>
     </html>

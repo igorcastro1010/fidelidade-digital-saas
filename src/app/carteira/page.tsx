@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import { BrandMark } from "@/components/loyalty/brand-mark";
 import { LoyaltyCard } from "@/components/loyalty/loyalty-card";
 import { QrCodeDisplay } from "@/components/loyalty/qr-code-display";
+import { InstallAppButton } from "@/components/pwa/pwa-manager";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -199,6 +200,7 @@ export default function CarteiraPage() {
               Todos os seus cartões de fidelidade e recompensas em um só lugar.
             </p>
           </div>
+          <InstallAppButton />
         </div>
 
         <form onSubmit={handleJoinCode} className="flex gap-2">
