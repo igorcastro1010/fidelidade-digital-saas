@@ -21,6 +21,7 @@ const state: GlobalDbState = (globalForDb.__selooDbState ??= {});
 
 function getPgliteTarget(): string {
   const custom = process.env.PGLITE_DATA_DIR?.trim();
+  if (process.env.VITEST) return "memory://";
   if (custom) {
     if (custom === "memory://" || custom.startsWith("idb://")) return custom;
     const resolved = path.resolve(process.cwd(), custom);
@@ -36,7 +37,7 @@ function getPgliteTarget(): string {
 export function getDb(): AppDb {
   if (state.db) return state.db;
 
-  const databaseUrl = process.env.DATABASE_URL?.trim();
+  const databaseUrl = process.env.VITEST ? undefined : process.env.DATABASE_URL?.trim();
   if (databaseUrl) {
     const pool = new Pool({
       connectionString: databaseUrl,

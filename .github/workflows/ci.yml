@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "audit/seloo-v1.3"]
     tags: ["v*"]
   pull_request:
     branches: ["main"]
