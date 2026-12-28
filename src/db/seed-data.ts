@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import { eq, and } from "drizzle-orm";
 import { ensureDbReady } from "./index";
 import {
+  campaignRewards,
   campaigns,
   customers,
   loyaltyCards,
@@ -347,6 +348,18 @@ export async function runSeed() {
         .onConflictDoNothing();
     }
   }
+
+  // O quinto selo histórico já rendeu um benefício intermediário.
+  await db.insert(campaignRewards).values({
+    id: "tier-jm-5", tenantId, campaignId, stampsThreshold: 5, title: "Calibragem de demonstração",
+  }).onConflictDoNothing();
+  const fifth = new Date(Date.now() - 21 * 86400000);
+  await db.insert(rewards).values({
+    id: "rew-jm-history", tenantId, campaignId, cardId: "card-cust-jm-1-c1",
+    customerId: "cust-jm-1", title: "Calibragem de demonstração", tierThreshold: 5,
+    redeemCode: "JM-HISTORY-DEMO", status: "redeemed", unlockedAt: fifth, redeemedAt: fifth,
+    redeemedByUserId: staff.id, idempotencyKey: "seed-history-jm-5",
+  }).onConflictDoNothing();
 
   return {
     superAdminEmail: superAdmin.email,

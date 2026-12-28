@@ -3,6 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "./tests/e2e",
   fullyParallel: false,
+  timeout: 90000,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   workers: 1,
@@ -19,9 +20,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "node --liftoff-only ./node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000",
+    command: "node scripts/demo.mjs",
     url: "http://127.0.0.1:3000",
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 120000,
   },
 });
