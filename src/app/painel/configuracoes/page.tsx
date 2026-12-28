@@ -4,6 +4,7 @@ import * as React from "react";
 import { Loader2, Save } from "lucide-react";
 import { toast } from "sonner";
 import { PanelShell } from "@/components/loyalty/panel-shell";
+import { LogoUploader } from "@/components/loyalty/logo-uploader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Select, Textarea } from "@/components/ui/input";
@@ -93,13 +94,8 @@ export default function ConfiguracoesPage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="cfg-logo">URL da logo oficial (opcional)</Label>
-              <Input
-                id="cfg-logo"
-                placeholder="https://..."
-                value={logoUrl}
-                onChange={(e) => setLogoUrl(e.target.value)}
-              />
+              <Label>Logo oficial (PNG, JPG ou WebP — máx. 2 MB)</Label>
+              <LogoUploader logoUrl={logoUrl} onChange={setLogoUrl} />
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
