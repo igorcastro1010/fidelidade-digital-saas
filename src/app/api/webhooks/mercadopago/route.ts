@@ -2,6 +2,9 @@ import { verifyMercadoPagoWebhookSignature } from "@/lib/mercadopago";
 import { processMercadoPagoWebhookEvent } from "@/services/billing-service";
 
 export async function POST(req: Request) {
+  if (process.env.MERCADOPAGO_SANDBOX !== "true" || !process.env.MERCADOPAGO_WEBHOOK_SECRET) {
+    return Response.json({ error: "Integração desativada." }, { status: 503 });
+  }
   const secret = process.env.MERCADOPAGO_WEBHOOK_SECRET?.trim();
   const signatureHeader = req.headers.get("x-signature");
   const requestIdHeader = req.headers.get("x-request-id");

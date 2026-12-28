@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 interface TabsContextValue {
   value: string;
   onChange: (value: string) => void;
+  id: string;
 }
 
 const TabsContext = React.createContext<TabsContextValue | null>(null);
@@ -21,8 +22,9 @@ export function Tabs({
   className?: string;
   children: React.ReactNode;
 }) {
+  const id = React.useId();
   return (
-    <TabsContext.Provider value={{ value, onChange: onValueChange }}>
+    <TabsContext.Provider value={{ value, onChange: onValueChange, id }}>
       <div className={cn("w-full", className)}>{children}</div>
     </TabsContext.Provider>
   );
@@ -38,8 +40,25 @@ export function TabsList({
   return (
     <div
       role="tablist"
+      aria-label="Seções"
+      onKeyDown={(event) => {
+        const tabs = Array.from(
+          event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
+        );
+        const i = tabs.findIndex((tab) => tab === event.target);
+        const index = {
+          Home: 0,
+          End: tabs.length - 1,
+          ArrowRight: (i + 1) % tabs.length,
+          ArrowLeft: (i + tabs.length - 1) % tabs.length,
+        }[event.key];
+        if (index === undefined) return;
+        event.preventDefault();
+        tabs[index]?.focus();
+        tabs[index]?.click();
+      }}
       className={cn(
-        "inline-flex w-full items-center gap-1 overflow-x-auto rounded-xl bg-surface-muted p-1 sm:w-auto",
+        "bg-surface-muted inline-flex w-full items-center gap-1 overflow-x-auto rounded-xl p-1 sm:w-auto",
         className,
       )}
     >
@@ -63,6 +82,9 @@ export function TabsTrigger({
   return (
     <button
       role="tab"
+      tabIndex={active ? 0 : -1}
+      id={`${ctx.id}-tab-${value}`}
+      aria-controls={active ? `${ctx.id}-panel-${value}` : undefined}
       type="button"
       aria-selected={active}
       onClick={() => ctx.onChange(value)}
@@ -92,7 +114,12 @@ export function TabsContent({
   if (!ctx) throw new Error("TabsContent must be used inside Tabs");
   if (ctx.value !== value) return null;
   return (
-    <div role="tabpanel" className={cn("mt-4", className)}>
+    <div
+      role="tabpanel"
+      id={`${ctx.id}-panel-${value}`}
+      aria-labelledby={`${ctx.id}-tab-${value}`}
+      className={cn("mt-4", className)}
+    >
       {children}
     </div>
   );

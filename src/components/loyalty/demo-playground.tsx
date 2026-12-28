@@ -50,7 +50,7 @@ const DEMO_ACCOUNTS = [
   },
 ];
 
-export function DemoPlayground() {
+export function DemoPlayground({ allowLogin = false }: { allowLogin?: boolean }) {
   const router = useRouter();
   const [signingEmail, setSigningEmail] = React.useState<string | null>(null);
   const [tenantName, setTenantName] = React.useState("Jack Motos");
@@ -133,7 +133,7 @@ export function DemoPlayground() {
 
   return (
     <div className="space-y-8">
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
       {/* Prévia do cartão */}
       <div className="space-y-4 lg:col-span-7">
         <LoyaltyCard
@@ -327,10 +327,10 @@ export function DemoPlayground() {
       </div>
       </div>
 
-      <Card>
+      {allowLogin && <Card>
         <CardHeader>
           <CardTitle className="text-base">
-            Acessar contas reais de demonstração (Piloto Jack Motos)
+            Acessar contas fictícias de demonstração (Piloto Jack Motos)
           </CardTitle>
           <CardDescription>
             Dados 100% fictícios para explorar todos os perfis autenticados com banco local.
@@ -363,7 +363,7 @@ export function DemoPlayground() {
             </div>
           ))}
         </CardContent>
-      </Card>
+      </Card>}
     </div>
   );
 }

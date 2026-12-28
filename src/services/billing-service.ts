@@ -1,3 +1,4 @@
+import { localDemo } from "@/lib/demo";
 import crypto from "node:crypto";
 import { and, count, desc, eq } from "drizzle-orm";
 import { ensureDbReady } from "@/db";
@@ -86,6 +87,9 @@ export async function changeTenantPlan(
   let initPoint: string | null = null;
   let provider: "mercadopago_sandbox" | "sandbox_simulated" = "sandbox_simulated";
 
+  if (amountCents > 0 && !localDemo() && getBillingMode() !== "mercadopago_sandbox") {
+    throw new AppError("Plano pago indisponível até a homologação do pagamento.", 409, "BILLING_DISABLED");
+  }
   if (amountCents > 0) {
     const mp = await createMercadoPagoSandboxPreapproval({
       payerEmail: ctx.email,
@@ -94,6 +98,13 @@ export async function changeTenantPlan(
       billingCycle: params.billingCycle,
       externalReference: `${ctx.tenantId}:${targetPlan.id}:${params.billingCycle}`,
     });
+    if (!localDemo()) {
+      if (mp.provider !== "mercadopago_sandbox" || !mp.initPoint) {
+        throw new AppError("Pré-aprovação indisponível.", 502, "NO_CHECKOUT");
+      }
+      // Não conceder acesso pago antes da reconciliação do pagamento.
+      return { ok: true, pending: true, initPoint: mp.initPoint, provider: mp.provider };
+    }
     externalId = mp.id;
     initPoint = mp.initPoint;
     provider = mp.provider;
@@ -116,7 +127,7 @@ export async function changeTenantPlan(
       .set({
         planId: targetPlan.id,
         billingCycle: params.billingCycle,
-        status: amountCents === 0 ? "active" : "active",
+        status: "active",
         provider,
         externalId,
         currentPeriodStart: new Date(),

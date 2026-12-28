@@ -1,15 +1,13 @@
+import { localDemo } from "@/lib/demo";
 import crypto from "node:crypto";
 import { and, count, desc, eq, gte } from "drizzle-orm";
 import { z } from "zod";
 import { ensureDbReady } from "@/db";
-import { pushNotificationsLog, pushSubscriptions } from "@/db/schema";
+import { AppError } from "@/lib/auth-guard";
+import { customers, pushNotificationsLog, pushSubscriptions } from "@/db/schema";
 
 export type PushCategory =
-  | "new_stamp"
-  | "reward_available"
-  | "reward_expiring"
-  | "inactive_customer"
-  | "birthday";
+  "new_stamp" | "reward_available" | "reward_expiring" | "inactive_customer" | "birthday";
 
 export const subscribePushSchema = z.object({
   endpoint: z.string().url("Endpoint inválido"),
@@ -27,7 +25,8 @@ export const subscribePushSchema = z.object({
 });
 
 export function getVapidConfig() {
-  const publicKey = process.env.VAPID_PUBLIC_KEY?.trim() || process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim() || "";
+  const publicKey =
+    process.env.VAPID_PUBLIC_KEY?.trim() || process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim() || "";
   const privateKey = process.env.VAPID_PRIVATE_KEY?.trim() || "";
   const subject = process.env.VAPID_SUBJECT?.trim() || "mailto:contato@seloo.local";
   return {
@@ -40,9 +39,16 @@ export function getVapidConfig() {
 export async function subscribeUserPush(userId: string, rawInput: unknown) {
   const input = subscribePushSchema.parse(rawInput);
   const db = await ensureDbReady();
+  if (input.tenantId) {
+    const [member] = await db
+      .select({ id: customers.id })
+      .from(customers)
+      .where(and(eq(customers.tenantId, input.tenantId), eq(customers.userId, userId)));
+    if (!member) throw new AppError("Sem vínculo com a loja.", 403, "TENANT_ISOLATION_DENIED");
+  }
   const id = crypto.randomUUID();
 
-  await db
+  const [stored] = await db
     .insert(pushSubscriptions)
     .values({
       id,
@@ -58,15 +64,19 @@ export async function subscribeUserPush(userId: string, rawInput: unknown) {
     })
     .onConflictDoUpdate({
       target: pushSubscriptions.endpoint,
+      setWhere: eq(pushSubscriptions.userId, userId),
       set: {
-        userId,
+        tenantId: input.tenantId ?? null,
+        consentGrantedAt: new Date(),
         active: true,
         p256dh: input.keys.p256dh,
         auth: input.keys.auth,
         birthdayConsent: input.birthdayConsent,
         birthdayMonthDay: input.birthdayConsent ? (input.birthdayMonthDay ?? null) : null,
       },
-    });
+    })
+    .returning({ id: pushSubscriptions.id });
+  if (!stored) throw new AppError("Inscrição indisponível.", 409, "PUSH_CONFLICT");
 
   return { ok: true, mode: getVapidConfig().configured ? "vapid_ready" : "local_queue" };
 }
@@ -113,7 +123,8 @@ export async function getUserPushStatus(userId: string) {
     .limit(10);
 
   return {
-    vapidConfigured: getVapidConfig().configured,
+    vapidConfigured:
+      !localDemo() && getVapidConfig().configured && process.env.SELOO_PUSH_SEND === "1",
     vapidPublicKey: getVapidConfig().publicKey,
     enabled: subs.length > 0,
     birthdayConsent: subs.some((s) => s.birthdayConsent),
@@ -149,11 +160,14 @@ export async function queuePushNotification(params: {
 
   if (exists) return { duplicate: true, status: "duplicate" as const };
 
-  const activeSubs = await db
+  const subscriptions = await db
     .select()
     .from(pushSubscriptions)
     .where(and(eq(pushSubscriptions.userId, params.userId), eq(pushSubscriptions.active, true)));
 
+  const activeSubs = subscriptions.filter(
+    (s) => !params.tenantId || s.tenantId === params.tenantId,
+  );
   const hasConsent =
     activeSubs.length > 0 &&
     (params.category !== "birthday" || activeSubs.some((s) => s.birthdayConsent));
@@ -183,7 +197,7 @@ export async function queuePushNotification(params: {
   }
 
   const id = crypto.randomUUID();
-  await db
+  const [queued] = await db
     .insert(pushNotificationsLog)
     .values({
       id,
@@ -197,7 +211,9 @@ export async function queuePushNotification(params: {
       scheduledFor: params.scheduledFor ?? null,
       sentAt: null,
     })
-    .onConflictDoNothing();
+    .onConflictDoNothing()
+    .returning({ id: pushNotificationsLog.id });
+  if (!queued) return { duplicate: true, status: "duplicate" as const };
 
   return { duplicate: false, status, id };
 }

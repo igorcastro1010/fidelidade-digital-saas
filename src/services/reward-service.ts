@@ -54,8 +54,7 @@ export async function lookupRewardByCode(ctx: TenantContext, rawCode: string) {
       actorUserId: ctx.userId,
       action: "reward.cross_tenant_lookup_denied",
       entityType: "reward",
-      entityId: found.id,
-      metadata: { code },
+      metadata: { denied: true },
     });
     throw new AppError(
       "Este código pertence a outro estabelecimento.",
@@ -109,7 +108,7 @@ export async function redeemReward(ctx: TenantContext, rawInput: unknown) {
     .limit(1);
 
   if (dup) {
-    if (dup.tenantId !== ctx.tenantId) {
+    if (dup.tenantId !== ctx.tenantId || (input.rewardId && dup.id !== input.rewardId) || (input.redeemCode && input.redeemCode.trim().toUpperCase() !== dup.redeemCode)) {
       throw new AppError("Chave de idempotência inválida.", 409, "CONFLICT");
     }
     return { reward: dup, nextCard: null, duplicate: true };
@@ -158,6 +157,9 @@ export async function redeemReward(ctx: TenantContext, rawInput: unknown) {
       throw new AppError("Recompensa não encontrada neste estabelecimento.", 404, "NOT_FOUND");
     }
 
+    // Mesma ordem de bloqueio do estorno.
+    await tx.select({ id: loyaltyCards.id }).from(loyaltyCards)
+      .where(eq(loyaltyCards.id, target.cardId)).for("update");
     // Valida expiração da campanha quando houver validade configurada
     const [campCheck] = await tx
       .select({ validUntil: campaigns.validUntil })
@@ -208,7 +210,7 @@ export async function redeemReward(ctx: TenantContext, rawInput: unknown) {
       .limit(1);
 
     let nextCard = null;
-    if (oldCard) {
+    if (oldCard && redeemed.tierThreshold === null) {
       await tx
         .update(loyaltyCards)
         .set({ status: "closed", updatedAt: new Date() })

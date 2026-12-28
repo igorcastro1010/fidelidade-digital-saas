@@ -23,8 +23,8 @@ export const walletMoveSchema = z.object({
    * Para `points` em `earn`: pontos inteiros (ou calculados de `purchaseAmountCents`).
    * Em `redeem` / `reverse`: quantidade positiva de pontos ou centavos BRL a movimentar.
    */
-  amount: z.coerce.number().int().min(0).optional(),
-  purchaseAmountCents: z.coerce.number().int().min(0).optional(),
+  amount: z.coerce.number().int().min(0).max(2147483647).optional(),
+  purchaseAmountCents: z.coerce.number().int().min(0).max(2147483647).optional(),
   idempotencyKey: z.string().trim().min(6).max(120),
   note: z.string().trim().max(200).optional(),
 });
@@ -100,7 +100,7 @@ export async function recordWalletMovement(ctx: TenantContext, rawInput: unknown
     .where(eq(walletLedger.idempotencyKey, input.idempotencyKey))
     .limit(1);
   if (dup) {
-    if (dup.tenantId !== ctx.tenantId) {
+    if (dup.tenantId !== ctx.tenantId || dup.customerId !== input.customerId || dup.kind !== `${input.modality}_${input.operation}`) {
       throw new AppError("Chave de idempotência inválida.", 409, "CONFLICT");
     }
     const [acc] = await db
@@ -174,7 +174,7 @@ export async function recordWalletMovement(ctx: TenantContext, rawInput: unknown
         delta =
           input.amount !== undefined && input.amount > 0
             ? input.amount
-            : Math.floor(((input.purchaseAmountCents ?? 0) / 100) * tenant.pointsPerReal);
+            : Math.floor(((input.purchaseAmountCents ?? 0) * tenant.pointsPerReal) / 100);
       } else {
         delta = -Math.abs(input.amount ?? 0);
       }

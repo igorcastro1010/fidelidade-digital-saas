@@ -15,6 +15,7 @@ const DEFAULT_TTL_SECONDS = 300; // 5 minutos
 
 function getSecret(): string {
   const secret = process.env.QR_TOKEN_SECRET?.trim() || process.env.BETTER_AUTH_SECRET?.trim();
+  if (process.env.NODE_ENV === "production" && (!secret || secret.length < 32)) throw new Error("Configure o segredo QR.");
   if (secret && secret.length >= 16) return secret;
   return "seloo-dev-qr-secret-change-in-production";
 }
@@ -27,10 +28,8 @@ function base64UrlEncode(input: string | Buffer): string {
     .replace(/=+$/g, "");
 }
 
-function base64UrlDecode(input: string): string {
-  const padded = input.replace(/-/g, "+").replace(/_/g, "/");
-  const padLen = (4 - (padded.length % 4)) % 4;
-  return Buffer.from(padded + "=".repeat(padLen), "base64").toString("utf8");
+function encryptionKey() {
+  return Buffer.from(crypto.hkdfSync("sha256", getSecret(), "", "seloo/qr/encryption/v1", 32));
 }
 
 function sign(data: string): string {
@@ -52,7 +51,10 @@ export function createQrToken(params: {
     subjectId: params.subjectId,
     exp,
   };
-  const body = base64UrlEncode(JSON.stringify(payload));
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv("aes-256-gcm", encryptionKey(), iv);
+  const data = Buffer.concat([cipher.update(JSON.stringify(payload)), cipher.final()]);
+  const body = base64UrlEncode(Buffer.concat([iv, cipher.getAuthTag(), data]));
   const sig = sign(body);
   return { token: `seloo.${body}.${sig}`, payload };
 }
@@ -71,14 +73,18 @@ export function verifyQrToken(token: string): QrTokenPayload | null {
   if (!crypto.timingSafeEqual(sigBuf, expBuf)) return null;
 
   try {
-    const payload = JSON.parse(base64UrlDecode(body)) as QrTokenPayload;
+    const data = Buffer.from(body, "base64url");
+    const decipher = crypto.createDecipheriv("aes-256-gcm", encryptionKey(), data.subarray(0, 12));
+    decipher.setAuthTag(data.subarray(12, 28));
+    const decoded = Buffer.concat([decipher.update(data.subarray(28)), decipher.final()]);
+    const payload = JSON.parse(decoded.toString("utf8")) as QrTokenPayload;
     if (payload.v !== 1 || !payload.jti || !payload.tenantId || !payload.subjectId) {
       return null;
     }
     if (payload.kind !== "customer_qr" && payload.kind !== "reward_qr") {
       return null;
     }
-    if (typeof payload.exp !== "number" || payload.exp < Math.floor(Date.now() / 1000)) {
+    if (typeof payload.exp !== "number" || payload.exp <= Math.floor(Date.now() / 1000)) {
       return null;
     }
     return payload;

@@ -81,9 +81,9 @@ export default function OperacaoPage() {
   const search = React.useCallback(async (query: string) => {
     const isToken = query.startsWith("seloo.");
     const url = isToken
-      ? `/api/customers?qrToken=${encodeURIComponent(query)}`
+      ? "/api/customers"
       : `/api/customers?q=${encodeURIComponent(query)}`;
-    const res = await fetch(url);
+    const res = await fetch(url, isToken ? { headers: { "x-seloo-qr": query }, cache: "no-store" } : undefined);
     const json = await res.json();
     if (!res.ok) {
       toast.error(json.error || "Falha na consulta.");
@@ -120,7 +120,10 @@ export default function OperacaoPage() {
     };
   }, []);
 
+  const pendingStamps = React.useRef(new Map<string,string>());
   const handleIssueStamp = async (cardId: string) => {
+    const key = pendingStamps.current.get(cardId) ?? makeKey("stamp");
+    pendingStamps.current.set(cardId, key);
     setBusyId(cardId);
     try {
       const res = await fetch("/api/stamps", {
@@ -129,17 +132,19 @@ export default function OperacaoPage() {
         body: JSON.stringify({
           cardId,
           qrToken: lastQrToken ?? undefined,
-          idempotencyKey: makeKey("stamp"),
+          idempotencyKey: key,
           note: note.trim() || "Registro no balcão",
           source: lastQrToken ? "qr" : "manual",
         }),
       });
       const json = await res.json();
       if (!res.ok) {
+        if (res.status < 500) pendingStamps.current.delete(cardId);
         toast.error(json.error || "Erro ao registrar selo.");
         return;
       }
       setLastQrToken(null);
+      pendingStamps.current.delete(cardId);
       setNote("");
       if (json.rewardUnlocked) {
         toast.success(`Meta atingida! Recompensa desbloqueada: ${json.rewardUnlocked.title}`);
@@ -147,6 +152,8 @@ export default function OperacaoPage() {
         toast.success("Selo registrado com sucesso!");
       }
       await Promise.all([loadRecent(), search("")]);
+    } catch {
+      toast.error("Falha de conexão. Confira o histórico antes de repetir a operação.");
     } finally {
       setBusyId(null);
     }
@@ -158,7 +165,7 @@ export default function OperacaoPage() {
     if (!code) return;
     setLookupBusy(true);
     try {
-      const res = await fetch(`/api/rewards/lookup?code=${encodeURIComponent(code)}`);
+      const res = await fetch("/api/rewards/lookup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({code}) });
       const json = await res.json();
       if (!res.ok) {
         toast.error(json.error || "Código inválido.");

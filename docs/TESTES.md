@@ -1,4 +1,12 @@
-# Resultados e Estratégia de Testes — Seloo
+# Verificação atual • V1.3.6
+
+`pnpm verify:low` e `pnpm test:e2e` com porta 3000 livre. O Playwright inicializa a demonstração local isolada. O Actions acrescenta `tests/postgres.ts` em PostgreSQL 16 temporário. Consulte a [matriz e limitações](AUDITORIA_V1.3.md).
+
+## Arquivo histórico de V1.2.5 (superado)
+
+<details><summary>Registro anterior</summary>
+
+## Resultados e Estratégia de Testes — Seloo
 
 ## Última execução validada na CI (`V1.2.5`, 2026-12-28)
 - **Workflow:** `.github/workflows/ci.yml` (`ubuntu-latest`, Node 24)
@@ -30,3 +38,4 @@
 - Proprietário: dashboard, `/painel/campanhas` (modal Cartaz A4/A5), `/painel/operacao` (prévia manual `JM-FREE-DEMO`), `/painel/equipe`, `/painel/assinatura`, `/painel/configuracoes` (modalidades) e menu mobile "Mais" bottom sheet.
 - Cliente mobile (`/carteira`): contagem regressiva "Faltam 3 selos", botão "Instalar aplicativo" e modal guia iOS/Android.
 - Super Admin (`/admin`): 6 abas (Visão geral, Estabelecimentos, Planos com botão Editar, Assinaturas, Pagamentos, Auditoria).
+</details>

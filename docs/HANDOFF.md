@@ -1,4 +1,14 @@
-# Handoff entre Agentes — Seloo
+# Continuidade • V1.3.6
+
+A referência mais recente é a branch `audit/seloo-v1.3`. Não confundir o estado da main com a versão auditada. Use Node 24 e pnpm do projeto. Para o ensaio, execute `pnpm build:low` e `pnpm demo:local`. Não abrir dois processos sobre a mesma base. O banco normal ficou separado da demo.
+
+Leia [auditoria](AUDITORIA_V1.3.md) e [piloto](PILOTO_JACK_MOTOS.md). Próximo passo condicionado a autorização é a homologação em ambiente separado. Não usar clientes reais, credenciais públicas de demonstração, disparos ou pagamentos. Validar backup, revisão jurídica, e-mail e aparelhos físicos. A publicação exige decisão própria.
+
+## Arquivo histórico de V1.2.5 (superado)
+
+<details><summary>Registro anterior</summary>
+
+## Handoff entre Agentes — Seloo
 
 - **Versão atual:** `V1.2.5`
 - **Última tarefa concluída:** Implementação integral e validação em CI de todas as versões `V1.1.0` → `V1.1.8` e `V1.2.0` → `V1.2.5` (`run 52349774455` verde).
@@ -13,3 +23,4 @@
   - Em hosts Windows com pouca RAM livre, use `node --liftoff-only ./node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000` (já configurado em `playwright.config.ts`).
 - **Pendências:** Credenciais de produção (Neon, Resend, R2, Mercado Pago, VAPID), INPI/domínio, logo oficial Jack Motos e revisão jurídica LGPD.
 - **Problemas conhecidos:** Nenhum bloqueador técnico no repositório/CI. Localmente o host Windows apresentou pouca RAM livre em rodadas pesadas (`tsc`/`vitest` passaram integralmente na CI).
+</details>

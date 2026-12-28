@@ -23,7 +23,6 @@ interface StaffData {
     id: string;
     email: string;
     role: string;
-    token: string;
     status: string;
     createdAt: string;
   }>;

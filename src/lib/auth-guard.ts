@@ -1,3 +1,5 @@
+import { localDemo } from "@/lib/demo";
+import { ZodError } from "zod";
 import { cookies, headers } from "next/headers";
 import { and, eq } from "drizzle-orm";
 import { ensureDbReady } from "@/db";
@@ -52,7 +54,7 @@ export async function getSessionFromRequest(reqHeaders?: Headers): Promise<Authe
     .where(eq(user.id, session.user.id))
     .limit(1);
 
-  if (!dbUser) return null;
+  if (!dbUser || (!localDemo() && /\.demo$/i.test(dbUser.email))) return null;
   return {
     userId: dbUser.id,
     email: dbUser.email,
@@ -252,7 +254,10 @@ export function jsonError(err: unknown): Response {
   if (err instanceof AppError) {
     return Response.json({ error: err.message, code: err.code }, { status: err.status });
   }
-  const message = err instanceof Error ? err.message : "Erro interno do servidor";
-  console.error("API error:", err);
-  return Response.json({ error: message, code: "INTERNAL_ERROR" }, { status: 500 });
+  if (err instanceof ZodError || err instanceof SyntaxError) {
+    return Response.json({ error: "Confira os dados informados.", code: "INVALID_INPUT" }, { status: 400 });
+  }
+  const incident = crypto.randomUUID();
+  console.error("API error", incident, err instanceof Error ? err.name : "Unknown");
+  return Response.json({ error: "Erro interno do servidor.", incident, code: "INTERNAL_ERROR" }, { status: 500 });
 }

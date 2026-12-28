@@ -202,6 +202,9 @@ CREATE TABLE IF NOT EXISTS "rewards" (
   "idempotency_key" text UNIQUE,
   "note" text
 );
+ALTER TABLE "rewards" ADD COLUMN IF NOT EXISTS "tier_threshold" integer;
+UPDATE "rewards" SET "tier_threshold" = substring("note" from '^Nível intermediário: ([0-9]{1,2}) selos$')::integer
+WHERE "tier_threshold" IS NULL AND "status" = 'available' AND "note" LIKE 'Nível intermediário:%';
 CREATE INDEX IF NOT EXISTS "rewards_tenant_status_idx" ON "rewards" ("tenant_id", "status");
 CREATE INDEX IF NOT EXISTS "rewards_customer_idx" ON "rewards" ("customer_id");
 

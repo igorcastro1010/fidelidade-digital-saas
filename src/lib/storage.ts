@@ -1,3 +1,5 @@
+import { localDemo } from "./demo";
+
 export type DetectedImageMime = "image/png" | "image/jpeg" | "image/webp";
 
 const MAX_RAW_BYTES = 2 * 1024 * 1024; // 2 MB upload bruto
@@ -71,7 +73,10 @@ export function validateLogoUrl(input: string | null | undefined): string | null
   }
   if (/^data:image\/(png|jpeg|webp);base64,/i.test(trimmed)) {
     if (trimmed.length > MAX_DATA_URL_LENGTH) return null;
-    return trimmed;
+    const [prefix, data] = trimmed.split(",");
+    if (!data || !/^[a-z0-9+/]+=*$/i.test(data)) return null;
+    const check = validateImageUploadBytes(Buffer.from(data, "base64"));
+    return check.valid && prefix === `data:${check.mime};base64` ? trimmed : null;
   }
   try {
     const parsed = new URL(trimmed);
@@ -86,7 +91,7 @@ export function validateLogoUrl(input: string | null | undefined): string | null
 
 export function isR2Configured(): boolean {
   return Boolean(
-    process.env.R2_ACCOUNT_ID &&
+    !localDemo() && process.env.R2_PUBLIC_URL && process.env.R2_ACCOUNT_ID &&
       process.env.R2_ACCESS_KEY_ID &&
       process.env.R2_SECRET_ACCESS_KEY &&
       process.env.R2_BUCKET_NAME,
@@ -101,10 +106,29 @@ export function isR2Configured(): boolean {
 export async function storeLogoAsset(params: {
   tenantId: string;
   bytes: Buffer;
-}): Promise<{ logoUrl: string; provider: "r2_ready_local" | "inline_validated"; mime: DetectedImageMime }> {
+}): Promise<{ logoUrl: string; provider: "r2" | "inline_validated"; mime: DetectedImageMime }> {
   const check = validateImageUploadBytes(params.bytes);
   if (!check.valid || !check.mime) {
     throw new Error(check.error || "Imagem inválida.");
+  }
+
+  if (isR2Configured()) {
+    const { AwsClient } = await import("aws4fetch");
+    const publicBase = new URL(process.env.R2_PUBLIC_URL!);
+    if (publicBase.protocol !== "https:") throw new Error("R2 exige URL pública HTTPS.");
+    const client = new AwsClient({
+      service: "s3", region: "auto", retries: 1,
+      accessKeyId: process.env.R2_ACCESS_KEY_ID!,
+      secretAccessKey: process.env.R2_SECRET_ACCESS_KEY!,
+    });
+    const key = `logos/${encodeURIComponent(params.tenantId)}/${crypto.randomUUID()}.${check.mime.split("/")[1]}`;
+    const target = `https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${process.env.R2_BUCKET_NAME}/${key}`;
+    const response = await client.fetch(target, {
+      method: "PUT", body: new Uint8Array(params.bytes), redirect: "error",
+      headers: { "Content-Type": check.mime }, signal: AbortSignal.timeout(12000),
+    });
+    if (!response.ok) throw new Error("Falha ao armazenar a imagem.");
+    return { logoUrl: new URL(key, publicBase.href.replace(/\/?$/, "/")).href, provider: "r2", mime: check.mime };
   }
 
   const b64 = params.bytes.toString("base64");
@@ -115,7 +139,7 @@ export async function storeLogoAsset(params: {
 
   return {
     logoUrl: dataUrl,
-    provider: isR2Configured() ? "r2_ready_local" : "inline_validated",
+    provider: "inline_validated",
     mime: check.mime,
   };
 }

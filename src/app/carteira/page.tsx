@@ -138,7 +138,7 @@ export default function CarteiraPage() {
       const res = await fetch("/api/join", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ joinCode: joinCode.trim(), marketingConsent: true }),
+        body: JSON.stringify({ joinCode: joinCode.trim() }),
       });
       const json = await res.json();
       if (!res.ok) {
@@ -205,7 +205,7 @@ export default function CarteiraPage() {
 
         <form onSubmit={handleJoinCode} className="flex gap-2">
           <Input
-            placeholder="Tem um código de campanha? Ex.: JACK-OLEO-DEMO"
+            placeholder="Código da campanha"
             value={joinCode}
             onChange={(e) => setJoinCode(e.target.value)}
             aria-label="Código de adesão"
@@ -324,7 +324,7 @@ export default function CarteiraPage() {
                             ? "Disponível"
                             : rew.status === "redeemed"
                               ? "Resgatada"
-                              : "Cancelada"}
+                              : rew.status === "expired" ? "Expirada" : "Cancelada"}
                         </Badge>
                       </div>
                       <p className="text-xs text-muted-foreground">

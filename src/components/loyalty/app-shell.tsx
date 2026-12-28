@@ -140,13 +140,13 @@ export function AppShell({
 
       {/* Conteúdo principal */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-border bg-surface/90 px-4 backdrop-blur-md sm:px-6">
+        <header className="sticky top-0 z-30 flex min-h-16 flex-wrap items-center justify-between gap-2 py-2 border-b border-border bg-surface/90 px-4 backdrop-blur-md sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <Link href="/" className="shrink-0 lg:hidden">
               <BrandMark showText={false} />
             </Link>
             <div className="min-w-0">
-              <h1 className="truncate text-base font-semibold tracking-tight text-foreground sm:text-lg">
+              <h1 className="wrap-anywhere text-base font-semibold tracking-tight text-foreground sm:text-lg">
                 {title}
               </h1>
               {subtitle && (

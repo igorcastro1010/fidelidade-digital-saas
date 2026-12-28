@@ -31,3 +31,14 @@
 | **V1.2.3** | Pontos e cashback em crédito interno (feature flags desligadas por padrão) |
 | **V1.2.4** | Auditoria visual (claro/escuro, 8 viewports) e polimentos |
 | **V1.2.5** | Auditoria final, testes Vitest/Playwright expandidos e release |
+| **V1.3.0** | Arquitetura, erros da API e isolamento de testes |
+| **V1.3.1** | Segurança, sessões, convites e perfis |
+| **V1.3.2** | Concorrência, bônus, estornos e campanhas |
+| **V1.3.3** | Comandos de baixo consumo e medições |
+| **V1.3.4** | Matriz visual, acessibilidade e correções responsivas |
+| **V1.3.5** | Integrações, fila, armazenamento e limites de homologação |
+| **V1.3.6** | Ensaio isolado Jack Motos, privacidade e guia de 30 dias |
+
+## Próxima etapa
+
+- [ ] Fechar os itens de [prontidão](PRONTIDAO_PRODUCAO.md) antes de autorizar operação com clientes.

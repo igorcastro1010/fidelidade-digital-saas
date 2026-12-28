@@ -235,6 +235,7 @@ export const rewards = pgTable(
       .notNull()
       .references(() => customers.id, { onDelete: "cascade" }),
     title: text("title").notNull(),
+    tierThreshold: integer("tier_threshold"),
     redeemCode: text("redeem_code").notNull().unique(),
     status: text("status").notNull().default("available"), // available | redeemed | cancelled
     unlockedAt: timestamp("unlocked_at", { withTimezone: true }).notNull().defaultNow(),

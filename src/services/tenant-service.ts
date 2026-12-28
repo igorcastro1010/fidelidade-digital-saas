@@ -54,7 +54,7 @@ export async function createTenantForUser(userId: string, rawInput: unknown) {
     .limit(1);
 
   if (!freePlan) {
-    throw new AppError("Planos não inicializados. Execute pnpm db:seed.", 500, "PLANS_MISSING");
+    throw new AppError("Planos não inicializados. Execute pnpm db:plans.", 500, "PLANS_MISSING");
   }
 
   let slug = slugify(input.slug || input.name);

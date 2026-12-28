@@ -112,11 +112,30 @@ export function PwaManager({ children }: { children?: React.ReactNode }) {
       toast.info("Seu navegador não suporta notificações.");
       return;
     }
-    const perm = await Notification.requestPermission();
-    if (perm === "granted") {
-      toast.success("Permissão de notificações ativada!");
-    } else {
-      toast.info("Permissão de notificações não concedida.");
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+      toast.info("Este aparelho não suporta Web Push.");
+      return;
+    }
+    try {
+      const response = await fetch("/api/push");
+      if (!response.ok) return void toast.info("Entre na sua conta para ativar avisos.");
+      const { vapidPublicKey, vapidConfigured } = await response.json();
+      if (!vapidConfigured || !vapidPublicKey) return void toast.info("Avisos indisponíveis neste ambiente.");
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") return void toast.info("Permissão de notificações não concedida.");
+      const registration = await navigator.serviceWorker.getRegistration();
+      if (!registration?.active) return void toast.info("Aguarde a instalação e tente novamente.");
+      const subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true, applicationServerKey: vapidPublicKey,
+      });
+      const result = await fetch("/api/push", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(subscription.toJSON()),
+      });
+      if (!result.ok) throw new Error("Inscrição recusada");
+      toast.success("Avisos de selos e prêmios da carteira ativados.");
+    } catch {
+      toast.error("Não foi possível ativar os avisos neste navegador.");
     }
   };
 
@@ -199,7 +218,7 @@ export function PwaManager({ children }: { children?: React.ReactNode }) {
             )}
             <Button variant="outline" size="sm" onClick={handleNotifications}>
               <Bell className="h-3.5 w-3.5" />
-              Ativar notificações
+              Ativar avisos da carteira
             </Button>
           </div>
         </div>

@@ -30,3 +30,14 @@
 - [x] V1.2.3 — Pontos e cashback interno (feature flags desativadas por padrão)
 - [x] V1.2.4 — Auditoria visual (claro/escuro, 8 viewports)
 - [x] V1.2.5 — Testes expandidos e release final V1.2.5
+- [x] V1.3.0 — Arquitetura, erros da API e isolamento de testes
+- [x] V1.3.1 — Segurança, sessões, convites e perfis
+- [x] V1.3.2 — Concorrência, bônus, estornos e campanhas
+- [x] V1.3.3 — Comandos de baixo consumo e medições
+- [x] V1.3.4 — Matriz visual, acessibilidade e correções responsivas
+- [x] V1.3.5 — Integrações, fila, armazenamento e limites de homologação
+- [x] V1.3.6 — Ensaio isolado Jack Motos, privacidade e guia de 30 dias
+
+## Próxima etapa
+
+- [ ] Fechar os itens de [prontidão](PRONTIDAO_PRODUCAO.md) antes de autorizar operação com clientes.

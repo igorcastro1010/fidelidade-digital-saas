@@ -67,7 +67,7 @@ export default function AssinaturaPage() {
         toast.error(json.error || "Não foi possível atualizar o plano.");
         return;
       }
-      toast.success("Plano atualizado em ambiente Sandbox (sem cobrança real).");
+      toast.success(json.pending ? "Aguardando confirmação no Sandbox." : "Plano atualizado em ambiente Sandbox (sem cobrança real).");
       if (json.initPoint) {
         window.open(json.initPoint, "_blank", "noopener,noreferrer");
       }
@@ -147,7 +147,7 @@ export default function AssinaturaPage() {
             </button>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             {data.plans.map((p) => {
               const isCurrent = p.id === data.currentPlan.id;
               const price = cycle === "yearly" ? p.priceYearlyCents : p.priceMonthlyCents;
