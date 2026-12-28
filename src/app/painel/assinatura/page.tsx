@@ -67,7 +67,7 @@ export default function AssinaturaPage() {
         toast.error(json.error || "Não foi possível atualizar o plano.");
         return;
       }
-      toast.success("Plano atualizado em ambiente Sandbox (sem cobrança real).");
+      toast.success(json.pending ? "Aguardando confirmação no Sandbox." : "Plano atualizado em ambiente Sandbox (sem cobrança real).");
       if (json.initPoint) {
         window.open(json.initPoint, "_blank", "noopener,noreferrer");
       }

@@ -1,7 +1,8 @@
+import { localDemo } from "./demo";
 import crypto from "node:crypto";
 
 export function isMercadoPagoConfigured(): boolean {
-  return Boolean(process.env.MERCADOPAGO_ACCESS_TOKEN?.trim());
+  return !localDemo() && process.env.MERCADOPAGO_SANDBOX === "true" && Boolean(process.env.MERCADOPAGO_ACCESS_TOKEN?.trim().startsWith("TEST-"));
 }
 
 export function getBillingMode(): "mercadopago_sandbox" | "sandbox_simulated" {
@@ -53,7 +54,7 @@ export async function createMercadoPagoSandboxPreapproval(params: {
   externalReference: string;
 }): Promise<{ id: string; initPoint: string | null; provider: "mercadopago_sandbox" | "sandbox_simulated" }> {
   const token = process.env.MERCADOPAGO_ACCESS_TOKEN?.trim();
-  if (!token) {
+  if (!token || !isMercadoPagoConfigured()) {
     return {
       id: `sim_pre_${crypto.randomBytes(6).toString("hex")}`,
       initPoint: null,

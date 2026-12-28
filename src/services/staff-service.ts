@@ -64,7 +64,6 @@ export async function listStaffAndInvitations(ctx: TenantContext) {
       id: invitations.id,
       email: invitations.email,
       role: invitations.role,
-      token: invitations.token,
       status: invitations.status,
       expiresAt: invitations.expiresAt,
       createdAt: invitations.createdAt,
