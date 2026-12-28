@@ -140,9 +140,15 @@ export default function CadastroPage() {
                   className="mt-0.5 h-4 w-4 rounded border-border accent-accent"
                 />
                 <span>
-                  Concordo com o tratamento dos meus dados pessoais para operação da carteira
-                  digital e acesso à conta, conforme a LGPD. Posso exportar ou excluir meus dados a
-                  qualquer momento.
+                  Concordo com os{" "}
+                  <Link href="/termos" className="text-accent underline">
+                    Termos de Uso
+                  </Link>{" "}
+                  e com a{" "}
+                  <Link href="/privacidade" className="text-accent underline">
+                    Política de Privacidade
+                  </Link>{" "}
+                  (LGPD). Posso exportar ou excluir meus dados a qualquer momento.
                 </span>
               </label>
 

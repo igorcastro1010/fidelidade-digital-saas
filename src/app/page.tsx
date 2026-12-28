@@ -261,6 +261,12 @@ export default function HomePage() {
             <Link href="/c/jack-motos" className="hover:text-foreground">
               Piloto Jack Motos
             </Link>
+            <Link href="/privacidade" className="hover:text-foreground">
+              Privacidade
+            </Link>
+            <Link href="/termos" className="hover:text-foreground">
+              Termos
+            </Link>
             <Link href="/login" className="hover:text-foreground">
               Acessar painel
             </Link>
