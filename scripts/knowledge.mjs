@@ -249,13 +249,17 @@ function cmdSync() {
   ];
 
   let updatedCount = 0;
+  let unchanged = 0;
   for (const [rel, block, content] of targets) {
     const abs = path.join(cfg.vaultPath, rel);
     const res = replaceAutoBlock(abs, block, content);
     console.log(`${res.updated ? "UPDATED" : res.reason.toUpperCase()} — ${rel} [${block}]`);
     if (res.updated) updatedCount++;
+    else if (res.reason === "unchanged") unchanged++;
   }
-  console.log(`Sincronização concluída (${updatedCount} arquivo(s) atualizado(s)).`);
+  const ok = updatedCount + unchanged;
+  console.log(`Blocos válidos: ${ok}/${targets.length}. Atualizados: ${updatedCount}. Sem mudança: ${unchanged}.`);
+  if (ok !== targets.length) process.exitCode = 1;
 }
 
 if (command === "init") cmdInit();
