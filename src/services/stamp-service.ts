@@ -9,6 +9,8 @@ import {
   customers,
   ephemeralTokens,
   loyaltyCards,
+  pushNotificationsLog,
+  pushSubscriptions,
   rewards,
   stamps,
   user,
@@ -362,6 +364,19 @@ export async function issueStamp(ctx: TenantContext, rawInput: unknown) {
         })
         .returning();
       rewardUnlocked = createdReward;
+    }
+
+    const [consent] = await tx.select({ id: pushSubscriptions.id }).from(pushSubscriptions)
+      .where(and(eq(pushSubscriptions.userId, cust.userId), eq(pushSubscriptions.tenantId, ctx.tenantId),
+        eq(pushSubscriptions.active, true))).limit(1);
+    if (consent) {
+      const prize = rewardUnlocked || bonusRewardsUnlocked.length > 0;
+      await tx.insert(pushNotificationsLog).values({
+        id: crypto.randomUUID(), tenantId: ctx.tenantId, userId: cust.userId,
+        category: prize ? "reward_available" : "new_stamp",
+        dedupKey: `stamp:${stampId}`, title: "Seloo",
+        body: prize ? "Confira seu prêmio na carteira." : "Sua carteira recebeu um selo.",
+      }).onConflictDoNothing();
     }
 
     await tx.insert(auditLogs).values({

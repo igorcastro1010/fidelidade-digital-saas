@@ -3,8 +3,9 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { ensureDbReady, resetTestDb } from "@/db";
 import { runSeed } from "@/db/seed-data";
-import { loyaltyCards, rewards, user } from "@/db/schema";
-import { resetAuthInstance } from "@/lib/auth";
+import { localOutboxEmails, loyaltyCards, rewards, user } from "@/db/schema";
+import { processPushBatch } from "@/services/push-worker";
+import { getAuth, resetAuthInstance } from "@/lib/auth";
 import { resolveTenantContext } from "@/lib/auth-guard";
 import { validateImageUploadBytes } from "@/lib/storage";
 import { updateCampaign } from "@/services/campaign-service";
@@ -238,6 +239,24 @@ describe("Seloo V1.1 & V1.2 — Regras Operacionais, Push, Níveis e Cashback", 
     });
     expect(q1.status).toBe("queued_local");
     expect(q2.duplicate).toBe(true);
+    const delivered: string[] = [];
+    const dispatch = () => processPushBatch(async (target) => { delivered.push(target.endpoint); });
+    await Promise.all([dispatch(), dispatch()]);
+    expect(delivered).toEqual(["https://push.example.test/sub-1"]);
+  });
+
+  it("redefine senha via caixa local e valida novo login", async () => {
+    const { seeded, db } = await setup();
+    const auth = await getAuth();
+    const email = seeded.customerEmail;
+    await auth.api.requestPasswordReset({ body: { email } });
+    const [emailRow] = await db.select().from(localOutboxEmails).where(eq(localOutboxEmails.toEmail,email));
+    const token = emailRow.textBody.match(/reset-password\/([^?\s]+)/)?.[1];
+    if (!token) throw new Error("Link de recuperação ausente");
+    const newPassword = crypto.randomUUID();
+    await auth.api.resetPassword({body: { token, newPassword }});
+    expect((await auth.api.signInEmail({body:{email,password:newPassword}})).user.email).toBe(email);
+    await expect(auth.api.resetPassword({body:{token,newPassword:crypto.randomUUID()}})).rejects.toThrow();
   });
 
   it("mantém pontos e cashback desativados por padrão e garante precisão/idempotência ao ativar", async () => {
