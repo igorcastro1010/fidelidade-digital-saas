@@ -12,6 +12,17 @@ jobs:
     name: Lint, Typecheck, Testes e Build
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: seloo_ci
+          POSTGRES_PASSWORD: ${{ github.run_id }}
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres -d seloo_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       BETTER_AUTH_SECRET: ci-only-secret-change-in-production-0123456789
       BETTER_AUTH_URL: http://127.0.0.1:3000
@@ -44,6 +55,11 @@ jobs:
 
       - name: Unit & Integration Tests
         run: pnpm test
+
+      - name: PostgreSQL concurrency and migrations
+        env:
+          PG_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
+        run: pnpm exec tsx tests/postgres.ts
 
       - name: Build
         run: pnpm build
