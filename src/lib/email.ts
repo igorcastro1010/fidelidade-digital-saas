@@ -34,9 +34,12 @@ export async function sendEmail(payload: EmailPayload): Promise<{ mode: "resend"
       const data = (await res.json()) as { id?: string };
       return { mode: "resend", id: data.id ?? crypto.randomUUID() };
     }
-    console.warn("Resend falhou; salvando e-mail na caixa local:", res.status);
+    console.warn("Falha na entrega Resend:", res.status);
   }
 
+  if (process.env.NODE_ENV === "production" && !localDemo()) {
+    throw new Error("Entrega de e-mail indisponível.");
+  }
   const db = await ensureDbReady();
   const id = crypto.randomUUID();
   await db.insert(localOutboxEmails).values({

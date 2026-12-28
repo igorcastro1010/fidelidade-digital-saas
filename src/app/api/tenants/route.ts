@@ -35,6 +35,7 @@ export async function POST(req: Request) {
     const store = await cookies();
     store.set(ACTIVE_TENANT_COOKIE, tenant.id, {
       httpOnly: true,
+      secure: process.env.BETTER_AUTH_URL?.startsWith("https://"),
       sameSite: "lax",
       path: "/",
       maxAge: 60 * 60 * 24 * 30,

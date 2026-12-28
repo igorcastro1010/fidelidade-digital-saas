@@ -16,7 +16,7 @@ export function JoinCampaignButton({ joinCode }: { joinCode: string }) {
       const res = await fetch("/api/join", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ joinCode, marketingConsent: true }),
+        body: JSON.stringify({ joinCode }),
       });
       const data = await res.json();
       if (res.status === 401) {

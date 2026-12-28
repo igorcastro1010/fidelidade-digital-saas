@@ -43,7 +43,11 @@ export default function CadastroPage() {
         toast.error(res.error.message || "Não foi possível criar a conta.");
         return;
       }
-      await fetch("/api/me/lgpd", { method: "POST" });
+      const consent = await fetch("/api/me/lgpd", { method: "POST" });
+      if (!consent.ok) {
+        toast.error("Conta criada, mas faltou registrar o aceite. Entre em contato com o suporte.");
+        return;
+      }
       toast.success("Conta criada com sucesso!");
       router.push(accountType === "business" ? "/onboarding" : "/carteira");
       router.refresh();
