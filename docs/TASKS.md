@@ -14,4 +14,4 @@
 - [x] V0.11 — PWA instalável (manifest, ícones, SW, offline, guia iOS/Android)
 - [x] V0.12 — Auditoria final (segurança, E2E, 8 viewports, a11y, screenshots)
 - [x] V1.0-rc.1 — Produto comercial integrado localmente, landing, onboarding e docs finais
-- [ ] Publicação no GitHub público + execução da GitHub Actions + tag definitiva `v1.0.0` (aguarda `gh auth login`)
+- [x] Publicação no GitHub público + execução da GitHub Actions (`run 52343702524` verde) + tag definitiva `v1.0.0`

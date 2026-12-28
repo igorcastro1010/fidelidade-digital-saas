@@ -4,8 +4,15 @@ Todas as mudanças relevantes deste projeto são documentadas aqui, seguindo [Co
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-28
+Release estável publicada no repositório público `igorcastro1010/fidelidade-digital-saas` com GitHub Actions aprovado em todas as etapas (`Lint`, `Typecheck`, `Unit & Integration Tests`, `Build`, `Prepare database for E2E` e `E2E Tests`).
+
+### Correções pós-publicação
+- Adicionado `pnpm db:migrate` e `pnpm db:seed` antes dos testes E2E em `.github/workflows/ci.yml`.
+- Criado diretório pai recursivamente para qualquer `PGLITE_DATA_DIR` customizado em `src/db/index.ts`.
+
 ## [1.0.0-rc.1] - 2026-12-28
-Release candidate completa localmente. A tag definitiva `v1.0.0` aguarda apenas autenticação no `gh` CLI para criação do repositório público, push e execução da CI no GitHub Actions.
+Release candidate validada localmente antes da publicação no GitHub.
 
 ### Consolidado (V0.1 → V0.12)
 - **V0.1:** Design System claro/escuro minimalista, tokens CSS, componentes UI reutilizáveis, cartão fidelidade animado (`Motion`), simulador interativo `/demo` com acesso 1-clique aos perfis demo e landing page comercial.

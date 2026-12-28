@@ -10,7 +10,7 @@
 | Build de produção | `pnpm build` | Passou (42/42 rotas Next.js 16.5.3 + Tailwind v4) |
 | E2E / Visual / A11y | `pnpm test:e2e` | 4/4 passaram (Chromium, 8 viewports, axe-core, PWA) |
 | Auditoria deps | `pnpm audit --audit-level=high` | 0 críticas/altas (1 moderada transitiva) |
-| CI GitHub Actions | `.github/workflows/ci.yml` | Aguardando publicação no GitHub (`gh auth login`) |
+| CI GitHub Actions | `.github/workflows/ci.yml` | Passou (`run 52343702524` em `ubuntu-latest`) |
 
 ## Cobertura de testes
 - **Unitários/Integração (`tests/unit/core.test.ts`):**
