@@ -1,0 +1,32 @@
+# Dependências e build
+node_modules/
+.next/
+out/
+dist/
+build/
+coverage/
+test-results/
+playwright-report/
+
+# Controle de versão e saída do próprio Graphify
+.git/
+graphify-out/
+
+# Banco local, backups e arquivos sensíveis
+.data/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.dump
+*.backup
+*.sql.gz
+.knowledge.local.json
+
+# Skills de terceiros e caches
+.agents/skills/
+pnpm-lock.yaml
+*.tsbuildinfo
+next-env.d.ts
+public/icons/

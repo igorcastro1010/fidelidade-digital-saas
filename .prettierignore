@@ -1,0 +1,10 @@
+.next
+node_modules
+coverage
+playwright-report
+test-results
+.data
+graphify-out
+pnpm-lock.yaml
+drizzle
+.agents
