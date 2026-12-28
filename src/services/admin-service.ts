@@ -25,6 +25,7 @@ export const updatePlanSchema = z.object({
   allowAdvancedReports: z.boolean().optional(),
   allowCsvExport: z.boolean().optional(),
   trialDays: z.coerce.number().int().min(0).max(90).optional(),
+  active: z.boolean().optional(),
 });
 
 export async function getAdminOverview() {
@@ -182,6 +183,7 @@ export async function updatePlanConfig(actorUserId: string, planId: string, rawI
       allowAdvancedReports: input.allowAdvancedReports ?? existing.allowAdvancedReports,
       allowCsvExport: input.allowCsvExport ?? existing.allowCsvExport,
       trialDays: input.trialDays ?? existing.trialDays,
+      active: input.active ?? existing.active,
     })
     .where(eq(plans.id, planId));
 
@@ -190,7 +192,10 @@ export async function updatePlanConfig(actorUserId: string, planId: string, rawI
     action: "admin.plan_updated",
     entityType: "plan",
     entityId: planId,
-    metadata: input,
+    metadata: {
+      ...input,
+      note: "Contratos e assinaturas existentes preservados sem cobrança retroativa.",
+    },
   });
 
   return { ok: true };
