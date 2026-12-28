@@ -5,6 +5,7 @@ import { Loader2, Save } from "lucide-react";
 import { toast } from "sonner";
 import { PanelShell } from "@/components/loyalty/panel-shell";
 import { LogoUploader } from "@/components/loyalty/logo-uploader";
+import { ModalityFlagsCard } from "@/components/loyalty/modality-flags-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Select, Textarea } from "@/components/ui/input";
@@ -72,6 +73,7 @@ export default function ConfiguracoesPage() {
       title="Configurações"
       subtitle="Personalize identidade visual, URL pública e fuso horário."
     >
+      <div className="space-y-6">
       <Card className="max-w-2xl">
         <CardHeader>
           <CardTitle>Identidade do estabelecimento</CardTitle>
@@ -153,6 +155,8 @@ export default function ConfiguracoesPage() {
           </form>
         </CardContent>
       </Card>
+      <ModalityFlagsCard />
+      </div>
     </PanelShell>
   );
 }
