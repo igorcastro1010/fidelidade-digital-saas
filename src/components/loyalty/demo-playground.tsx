@@ -50,7 +50,7 @@ const DEMO_ACCOUNTS = [
   },
 ];
 
-export function DemoPlayground() {
+export function DemoPlayground({ allowLogin = false }: { allowLogin?: boolean }) {
   const router = useRouter();
   const [signingEmail, setSigningEmail] = React.useState<string | null>(null);
   const [tenantName, setTenantName] = React.useState("Jack Motos");
@@ -327,10 +327,10 @@ export function DemoPlayground() {
       </div>
       </div>
 
-      <Card>
+      {allowLogin && <Card>
         <CardHeader>
           <CardTitle className="text-base">
-            Acessar contas reais de demonstração (Piloto Jack Motos)
+            Acessar contas fictícias de demonstração (Piloto Jack Motos)
           </CardTitle>
           <CardDescription>
             Dados 100% fictícios para explorar todos os perfis autenticados com banco local.
@@ -363,7 +363,7 @@ export function DemoPlayground() {
             </div>
           ))}
         </CardContent>
-      </Card>
+      </Card>}
     </div>
   );
 }

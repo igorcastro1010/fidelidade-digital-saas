@@ -17,7 +17,8 @@ jobs:
       BETTER_AUTH_URL: http://127.0.0.1:3000
       QR_TOKEN_SECRET: ci-only-qr-secret-change-in-production-0123456789
       NEXT_PUBLIC_APP_URL: http://127.0.0.1:3000
-      PGLITE_DATA_DIR: .data/pglite-ci
+      PGLITE_DATA_DIR: .data/seloo-demo
+      SELOO_DEMO: "1"
 
     steps:
       - name: Checkout

@@ -15,6 +15,7 @@ const DEFAULT_TTL_SECONDS = 300; // 5 minutos
 
 function getSecret(): string {
   const secret = process.env.QR_TOKEN_SECRET?.trim() || process.env.BETTER_AUTH_SECRET?.trim();
+  if (process.env.NODE_ENV === "production" && (!secret || secret.length < 32)) throw new Error("Configure o segredo QR.");
   if (secret && secret.length >= 16) return secret;
   return "seloo-dev-qr-secret-change-in-production";
 }

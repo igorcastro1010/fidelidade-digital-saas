@@ -139,56 +139,67 @@ export async function inviteStaff(ctx: TenantContext, rawInput: unknown) {
 }
 
 export async function acceptInvitation(userId: string, token: string) {
-  const db = await ensureDbReady();
-  const [inv] = await db
-    .select()
-    .from(invitations)
-    .where(eq(invitations.token, token.trim()))
-    .limit(1);
+  const connection = await ensureDbReady();
+  return connection.transaction(async (db) => {
+    const [inv] = await db
+      .select()
+      .from(invitations)
+      .where(eq(invitations.token, token.trim()))
+      .limit(1)
+      .for("update");
 
-  if (!inv || inv.status !== "pending") {
-    throw new AppError("Convite inválido ou já utilizado.", 404, "INVITE_INVALID");
-  }
-  if (inv.expiresAt.getTime() < Date.now()) {
-    await db.update(invitations).set({ status: "expired" }).where(eq(invitations.id, inv.id));
-    throw new AppError("Este convite expirou.", 400, "INVITE_EXPIRED");
-  }
+    if (!inv || inv.status !== "pending") {
+      throw new AppError("Convite inválido ou já utilizado.", 404, "INVITE_INVALID");
+    }
+    if (inv.expiresAt.getTime() < Date.now()) {
+      await db.update(invitations).set({ status: "expired" }).where(eq(invitations.id, inv.id));
+      throw new AppError("Este convite expirou.", 400, "INVITE_EXPIRED");
+    }
 
-  const [existing] = await db
-    .select()
-    .from(memberships)
-    .where(and(eq(memberships.tenantId, inv.tenantId), eq(memberships.userId, userId)))
-    .limit(1);
+    const [recipient] = await db
+      .select({ email: user.email })
+      .from(user)
+      .where(eq(user.id, userId));
+    if (recipient?.email.toLowerCase() !== inv.email.toLowerCase()) {
+      throw new AppError("Use a conta que recebeu o convite.", 403, "INVITE_RECIPIENT");
+    }
+    const [existing] = await db
+      .select()
+      .from(memberships)
+      .where(and(eq(memberships.tenantId, inv.tenantId), eq(memberships.userId, userId)))
+      .limit(1);
 
-  if (existing) {
+    if (existing) {
+      await db
+        .update(memberships)
+        .set({ active: true, role: existing.role === "owner" ? "owner" : inv.role })
+        .where(eq(memberships.id, existing.id));
+    } else {
+      await db.insert(memberships).values({
+        id: crypto.randomUUID(),
+        tenantId: inv.tenantId,
+        userId,
+        role: inv.role,
+        active: true,
+      });
+    }
+
     await db
-      .update(memberships)
-      .set({ active: true, role: existing.role === "owner" ? "owner" : inv.role })
-      .where(eq(memberships.id, existing.id));
-  } else {
-    await db.insert(memberships).values({
+      .update(invitations)
+      .set({ status: "accepted", acceptedAt: new Date() })
+      .where(eq(invitations.id, inv.id));
+
+    await db.insert(auditLogs).values({
       id: crypto.randomUUID(),
       tenantId: inv.tenantId,
-      userId,
-      role: inv.role,
-      active: true,
+      actorUserId: userId,
+      action: "staff.invite_accepted",
+      entityType: "invitation",
+      entityId: inv.id,
     });
-  }
 
-  await db
-    .update(invitations)
-    .set({ status: "accepted", acceptedAt: new Date() })
-    .where(eq(invitations.id, inv.id));
-
-  await recordAuditLog({
-    tenantId: inv.tenantId,
-    actorUserId: userId,
-    action: "staff.invite_accepted",
-    entityType: "invitation",
-    entityId: inv.id,
+    return { tenantId: inv.tenantId, role: inv.role };
   });
-
-  return { tenantId: inv.tenantId, role: inv.role };
 }
 
 export async function updateMemberRoleOrStatus(
@@ -200,6 +211,10 @@ export async function updateMemberRoleOrStatus(
     throw new AppError("Apenas o proprietário pode gerenciar membros.", 403, "FORBIDDEN");
   }
   const db = await ensureDbReady();
+  assertTenantActive(ctx.tenantStatus);
+  z.object({ role: z.enum(["manager", "staff"]).optional(), active: z.boolean().optional() }).parse(
+    patch,
+  );
   const [target] = await db
     .select()
     .from(memberships)
@@ -208,7 +223,11 @@ export async function updateMemberRoleOrStatus(
 
   if (!target) throw new AppError("Membro não encontrado.", 404, "NOT_FOUND");
   if (target.role === "owner") {
-    throw new AppError("Não é permitido alterar ou remover o proprietário principal.", 400, "PROTECTED_OWNER");
+    throw new AppError(
+      "Não é permitido alterar ou remover o proprietário principal.",
+      400,
+      "PROTECTED_OWNER",
+    );
   }
 
   await db

@@ -1,9 +1,12 @@
+import { localDemo } from "@/lib/demo";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { BrandMark } from "@/components/loyalty/brand-mark";
 import { DemoPlayground } from "@/components/loyalty/demo-playground";
 import { Badge } from "@/components/ui/badge";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
+
+export const dynamic = "force-dynamic";
 
 export default function DemoPage() {
   return (
@@ -40,7 +43,7 @@ export default function DemoPage() {
           </p>
         </div>
 
-        <DemoPlayground />
+        <DemoPlayground allowLogin={localDemo()} />
       </main>
     </div>
   );

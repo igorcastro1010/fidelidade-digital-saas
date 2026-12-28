@@ -71,7 +71,10 @@ export function validateLogoUrl(input: string | null | undefined): string | null
   }
   if (/^data:image\/(png|jpeg|webp);base64,/i.test(trimmed)) {
     if (trimmed.length > MAX_DATA_URL_LENGTH) return null;
-    return trimmed;
+    const [prefix, data] = trimmed.split(",");
+    if (!data || !/^[a-z0-9+/]+=*$/i.test(data)) return null;
+    const check = validateImageUploadBytes(Buffer.from(data, "base64"));
+    return check.valid && prefix === `data:${check.mime};base64` ? trimmed : null;
   }
   try {
     const parsed = new URL(trimmed);

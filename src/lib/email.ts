@@ -1,3 +1,4 @@
+import { localDemo } from "@/lib/demo";
 import crypto from "node:crypto";
 import { ensureDbReady } from "@/db";
 import { localOutboxEmails } from "@/db/schema";
@@ -13,7 +14,7 @@ export async function sendEmail(payload: EmailPayload): Promise<{ mode: "resend"
   const apiKey = process.env.RESEND_API_KEY?.trim();
   const from = process.env.EMAIL_FROM?.trim() || "Seloo <nao-responda@seloo.local>";
 
-  if (apiKey) {
+  if (apiKey && !localDemo()) {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {

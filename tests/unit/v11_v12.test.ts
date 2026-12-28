@@ -53,6 +53,19 @@ describe("Seloo V1.1 & V1.2 — Regras Operacionais, Push, Níveis e Cashback", 
     };
   }
 
+  it("revalida cada perfil e o vínculo na empresa solicitada", async () => {
+    const { ctxOwnerA, ctxManagerA, ctxStaffA, custUser, seeded } = await setup();
+    for (const ctx of [ctxOwnerA, ctxManagerA, ctxStaffA]) {
+      const args = { userId: ctx.userId, requestedTenantId: seeded.tenantId };
+      expect((await resolveTenantContext(args)).role).toBe(ctx.role);
+      if (ctx.role !== "owner") {
+        await expect(resolveTenantContext({ ...args, allowedRoles: ["owner"] })).rejects.toMatchObject({code: "FORBIDDEN"});
+      }
+    }
+    await expect(resolveTenantContext({ userId: custUser.id, requestedTenantId: seeded.tenantId }))
+      .rejects.toMatchObject({ code: "TENANT_ISOLATION_DENIED" });
+  });
+
   it("valida magic bytes de upload de imagem e rejeita arquivos falsificados", () => {
     const validPng = Buffer.from([
       0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d,

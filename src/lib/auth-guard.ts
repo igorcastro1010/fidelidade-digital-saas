@@ -1,3 +1,4 @@
+import { localDemo } from "@/lib/demo";
 import { ZodError } from "zod";
 import { cookies, headers } from "next/headers";
 import { and, eq } from "drizzle-orm";
@@ -53,7 +54,7 @@ export async function getSessionFromRequest(reqHeaders?: Headers): Promise<Authe
     .where(eq(user.id, session.user.id))
     .limit(1);
 
-  if (!dbUser) return null;
+  if (!dbUser || (!localDemo() && /\.demo$/i.test(dbUser.email))) return null;
   return {
     userId: dbUser.id,
     email: dbUser.email,

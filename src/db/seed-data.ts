@@ -1,3 +1,4 @@
+import { localDemo } from "@/lib/demo";
 import crypto from "node:crypto";
 import { eq, and } from "drizzle-orm";
 import { ensureDbReady } from "./index";
@@ -123,6 +124,7 @@ async function ensureUser(params: {
 }
 
 export async function runSeed() {
+  if (!localDemo()) throw new Error("Seed permitido somente na demonstração local isolada.");
   const db = await ensureDbReady();
   const demoPassword = process.env.SEED_DEMO_PASSWORD?.trim() || "SelooDemo@2026";
 

@@ -1,3 +1,4 @@
+import { localDemo } from "@/lib/demo";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
@@ -19,11 +20,28 @@ function createAuthInstance() {
     process.env.BETTER_AUTH_SECRET?.trim() ||
     "seloo-dev-only-secret-change-this-in-production-32chars";
 
+  const production = process.env.NODE_ENV === "production" && !localDemo();
+  if (production && (!baseURL.startsWith("https://") ||
+    (process.env.BETTER_AUTH_SECRET?.trim().length ?? 0) < 32)) {
+    throw new Error("Configure HTTPS e segredo de autenticação para produção.");
+  }
   return betterAuth({
+    databaseHooks: {
+      session: {
+        create: {
+          async before(session) {
+            if (!localDemo()) {
+              const current = await db.query.user.findFirst({ where: (u, { eq }) => eq(u.id, session.userId) });
+              if (!current || /\.demo$/i.test(current.email)) return false;
+            }
+          },
+        },
+      },
+    },
     appName: "Seloo",
     baseURL,
     secret,
-    trustedOrigins: [baseURL, "http://localhost:3000", "http://127.0.0.1:3000"],
+    trustedOrigins: production ? [baseURL] : [baseURL, "http://localhost:3000", "http://127.0.0.1:3000"],
     database: drizzleAdapter(db, {
       provider: "pg",
       schema: {
@@ -36,13 +54,14 @@ function createAuthInstance() {
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 8,
+      revokeSessionsOnPasswordReset: true,
       requireEmailVerification: false,
       async sendResetPassword({ user, url }) {
         await sendEmail({
           to: user.email,
           subject: "Redefinição de senha — Seloo",
           text: `Olá, ${user.name}.\n\nUse o link abaixo para redefinir sua senha:\n${url}\n\nSe você não solicitou, ignore este e-mail.`,
-          html: `<p>Olá, <strong>${user.name}</strong>.</p><p><a href="${url}">Clique aqui para redefinir sua senha</a>.</p><p>Se você não solicitou, ignore este e-mail.</p>`,
+          html: `<p>Olá, <strong>${user.name.replace(/[<>&]/g, "")}</strong>.</p><p><a href="${url}">Clique aqui para redefinir sua senha</a>.</p><p>Se você não solicitou, ignore este e-mail.</p>`,
         });
       },
     },
@@ -60,7 +79,7 @@ function createAuthInstance() {
       expiresIn: 60 * 60 * 24 * 14, // 14 dias
       updateAge: 60 * 60 * 24,
       cookieCache: {
-        enabled: true,
+        enabled: false,
         maxAge: 60 * 5,
       },
     },

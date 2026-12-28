@@ -2,8 +2,8 @@ import "dotenv/config";
 import { runSeed } from "./seed-data";
 
 async function main() {
-  const result = await runSeed();
-  console.log("Seed concluído com sucesso:", result);
+  await runSeed();
+  console.log("Seed concluído com sucesso.");
   process.exit(0);
 }
 
