@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { and, count, desc, eq, gte, isNull, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { ensureDbReady } from "@/db";
 import {
@@ -29,7 +29,11 @@ export const issueStampSchema = z.object({
 });
 
 export const reverseStampSchema = z.object({
-  reason: z.string().trim().min(5, "Informe uma justificativa com pelo menos 5 caracteres").max(240),
+  reason: z
+    .string()
+    .trim()
+    .min(5, "Informe uma justificativa com pelo menos 5 caracteres")
+    .max(240),
 });
 
 function startOfDayUtcForTimezone(date: Date): Date {
@@ -48,7 +52,11 @@ export async function issueStamp(ctx: TenantContext, rawInput: unknown) {
 
   const rl = checkRateLimit(`stamp:${ctx.tenantId}:${ctx.userId}`, 60, 60_000);
   if (!rl.allowed) {
-    throw new AppError("Muitas requisições em sequência. Aguarde um instante.", 429, "RATE_LIMITED");
+    throw new AppError(
+      "Muitas requisições em sequência. Aguarde um instante.",
+      429,
+      "RATE_LIMITED",
+    );
   }
 
   const db = await ensureDbReady();
@@ -61,7 +69,10 @@ export async function issueStamp(ctx: TenantContext, rawInput: unknown) {
     .limit(1);
 
   if (existingStamp) {
-    if (existingStamp.tenantId !== ctx.tenantId) {
+    if (
+      existingStamp.tenantId !== ctx.tenantId ||
+      (input.cardId && existingStamp.cardId !== input.cardId)
+    ) {
       throw new AppError("Chave de idempotência inválida.", 409, "IDEMPOTENCY_CONFLICT");
     }
     const [existingCard] = await db
@@ -78,58 +89,63 @@ export async function issueStamp(ctx: TenantContext, rawInput: unknown) {
     };
   }
 
-  // 2. Se veio QR Token assinado, valida assinatura, expiração, tenant e proteção contra replay
-  let resolvedCustomerId = input.customerId ?? null;
-  let source = input.source;
-
-  if (input.qrToken) {
-    const payload = verifyQrToken(input.qrToken);
-    if (!payload || payload.kind !== "customer_qr") {
-      throw new AppError("QR Code inválido ou expirado. Peça ao cliente para atualizar.", 400, "INVALID_QR");
-    }
-    if (payload.tenantId !== ctx.tenantId) {
-      throw new AppError(
-        "Este QR Code pertence a outro estabelecimento.",
-        403,
-        "TENANT_ISOLATION_DENIED",
-      );
-    }
-
-    // Registra uso único (replay protection)
-    const inserted = await db
-      .insert(ephemeralTokens)
-      .values({
-        jti: payload.jti,
-        tenantId: payload.tenantId,
-        kind: payload.kind,
-        subjectId: payload.subjectId,
-        expiresAt: new Date(payload.exp * 1000),
-        usedAt: new Date(),
-      })
-      .onConflictDoNothing()
-      .returning({ jti: ephemeralTokens.jti });
-
-    if (inserted.length === 0) {
-      throw new AppError(
-        "Este QR Code já foi utilizado. Peça ao cliente para gerar um novo.",
-        409,
-        "QR_ALREADY_USED",
-      );
-    }
-
-    resolvedCustomerId = payload.subjectId;
-    source = "qr";
-  }
-
-  // 3. Executa toda a operação em transação atômica
   return db.transaction(async (tx) => {
+    // 2. Se veio QR Token assinado, valida assinatura, expiração, tenant e proteção contra replay
+    let resolvedCustomerId = input.customerId ?? null;
+    let source = input.source;
+
+    if (input.qrToken) {
+      const payload = verifyQrToken(input.qrToken);
+      if (!payload || payload.kind !== "customer_qr") {
+        throw new AppError(
+          "QR Code inválido ou expirado. Peça ao cliente para atualizar.",
+          400,
+          "INVALID_QR",
+        );
+      }
+      if (payload.tenantId !== ctx.tenantId) {
+        throw new AppError(
+          "Este QR Code pertence a outro estabelecimento.",
+          403,
+          "TENANT_ISOLATION_DENIED",
+        );
+      }
+
+      // Registra uso único (replay protection)
+      const inserted = await tx
+        .insert(ephemeralTokens)
+        .values({
+          jti: payload.jti,
+          tenantId: payload.tenantId,
+          kind: payload.kind,
+          subjectId: payload.subjectId,
+          expiresAt: new Date(payload.exp * 1000),
+          usedAt: new Date(),
+        })
+        .onConflictDoNothing()
+        .returning({ jti: ephemeralTokens.jti });
+
+      if (inserted.length === 0) {
+        throw new AppError(
+          "Este QR Code já foi utilizado. Peça ao cliente para gerar um novo.",
+          409,
+          "QR_ALREADY_USED",
+        );
+      }
+
+      resolvedCustomerId = payload.subjectId;
+      source = "qr";
+    }
+
+    // 3. Executa toda a operação em transação atômica
     let cardRow;
     if (input.cardId) {
       const [found] = await tx
         .select()
         .from(loyaltyCards)
         .where(and(eq(loyaltyCards.id, input.cardId), eq(loyaltyCards.tenantId, ctx.tenantId)))
-        .limit(1);
+        .limit(1)
+        .for("update");
       cardRow = found;
     } else if (resolvedCustomerId) {
       const conds = [
@@ -143,7 +159,8 @@ export async function issueStamp(ctx: TenantContext, rawInput: unknown) {
         .from(loyaltyCards)
         .where(and(...conds))
         .orderBy(desc(loyaltyCards.cycleNumber))
-        .limit(1);
+        .limit(1)
+        .for("update");
       cardRow = found;
     }
 
@@ -155,6 +172,12 @@ export async function issueStamp(ctx: TenantContext, rawInput: unknown) {
       );
     }
 
+    if (
+      (resolvedCustomerId && resolvedCustomerId !== cardRow.customerId) ||
+      (input.campaignId && input.campaignId !== cardRow.campaignId)
+    ) {
+      throw new AppError("Cartão incompatível com a operação.", 409, "CARD_MISMATCH");
+    }
     const [cust] = await tx
       .select()
       .from(customers)
@@ -162,7 +185,11 @@ export async function issueStamp(ctx: TenantContext, rawInput: unknown) {
       .limit(1);
 
     if (!cust) {
-      throw new AppError("Cliente não encontrado neste estabelecimento.", 404, "CUSTOMER_NOT_FOUND");
+      throw new AppError(
+        "Cliente não encontrado neste estabelecimento.",
+        404,
+        "CUSTOMER_NOT_FOUND",
+      );
     }
 
     // Antifraude: cliente/funcionário nunca carimba o próprio cartão
@@ -241,7 +268,16 @@ export async function issueStamp(ctx: TenantContext, rawInput: unknown) {
         .from(stamps)
         .where(eq(stamps.idempotencyKey, input.idempotencyKey))
         .limit(1);
-      return { stamp: dup, card: cardRow, rewardUnlocked: null, bonusRewardsUnlocked: [], duplicate: true };
+      if (!dup || dup.tenantId !== ctx.tenantId || dup.cardId !== cardRow.id) {
+        throw new AppError("Chave incompatível.", 409, "IDEMPOTENCY_CONFLICT");
+      }
+      return {
+        stamp: dup,
+        card: cardRow,
+        rewardUnlocked: null,
+        bonusRewardsUnlocked: [],
+        duplicate: true,
+      };
     }
 
     // Atualização atômica condicional respeitando stampsRequired
@@ -266,7 +302,7 @@ export async function issueStamp(ctx: TenantContext, rawInput: unknown) {
     }
 
     let rewardUnlocked = null;
-    const bonusRewardsUnlocked: typeof rewards.$inferSelect[] = [];
+    const bonusRewardsUnlocked: (typeof rewards.$inferSelect)[] = [];
 
     // V1.2.2 — Verifica níveis intermediários (múltiplas recompensas) atingidos exatamente neste selo
     const tierMatches = await tx
@@ -292,6 +328,7 @@ export async function issueStamp(ctx: TenantContext, rawInput: unknown) {
             cardId: updatedCard.id,
             customerId: cust.id,
             title: tier.title,
+            tierThreshold: tier.stampsThreshold,
             redeemCode: `SL-${crypto.randomBytes(3).toString("hex").toUpperCase()}-${crypto.randomBytes(2).toString("hex").toUpperCase()}`,
             status: "available",
             note: `Nível intermediário: ${tier.stampsThreshold} selos`,
@@ -376,11 +413,21 @@ export async function reverseStamp(ctx: TenantContext, stampId: string, rawInput
       throw new AppError("Este selo já foi estornado.", 409, "ALREADY_REVERSED");
     }
 
-    // Não permite estornar se a recompensa deste cartão já foi resgatada
+    const [card] = await tx
+      .select()
+      .from(loyaltyCards)
+      .where(and(eq(loyaltyCards.id, existing.cardId), eq(loyaltyCards.tenantId, ctx.tenantId)))
+      .for("update");
+    if (!card || card.status === "closed")
+      throw new AppError("Ciclo encerrado.", 409, "REWARD_ALREADY_REDEEMED");
+    const affected = or(
+      isNull(rewards.tierThreshold),
+      gte(rewards.tierThreshold, card.stampsCount),
+    );
     const [redeemed] = await tx
       .select({ id: rewards.id })
       .from(rewards)
-      .where(and(eq(rewards.cardId, existing.cardId), eq(rewards.status, "redeemed")))
+      .where(and(eq(rewards.cardId, existing.cardId), eq(rewards.status, "redeemed"), affected))
       .limit(1);
 
     if (redeemed) {
@@ -409,7 +456,7 @@ export async function reverseStamp(ctx: TenantContext, stampId: string, rawInput
     await tx
       .update(rewards)
       .set({ status: "cancelled" })
-      .where(and(eq(rewards.cardId, existing.cardId), eq(rewards.status, "available")));
+      .where(and(eq(rewards.cardId, existing.cardId), eq(rewards.status, "available"), affected));
 
     await tx
       .update(loyaltyCards)

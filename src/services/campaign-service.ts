@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { and, count, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { ensureDbReady } from "@/db";
-import { campaigns, plans, tenants } from "@/db/schema";
+import { campaigns, plans, tenants, loyaltyCards, auditLogs } from "@/db/schema";
 import { AppError, type TenantContext } from "@/lib/auth-guard";
 import { recordAuditLog } from "./audit-service";
 import { assertTenantActive } from "./tenant-service";
@@ -30,8 +30,11 @@ export const campaignSchema = z.object({
   active: z.boolean().default(true),
 });
 
-export async function enforcePlanCampaignLimit(tenantId: string) {
-  const db = await ensureDbReady();
+export async function enforcePlanCampaignLimit(
+  tenantId: string,
+  transaction?: Pick<Awaited<ReturnType<typeof ensureDbReady>>, "select">,
+) {
+  const db = transaction ?? (await ensureDbReady());
   const [row] = await db
     .select({ maxCampaigns: plans.maxCampaigns, planName: plans.name })
     .from(tenants)
@@ -77,7 +80,13 @@ export async function createCampaign(ctx: TenantContext, rawInput: unknown) {
 
   const db = await ensureDbReady();
   const id = crypto.randomUUID();
-  const joinCode = crypto.randomBytes(6).toString("base64url").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10) || crypto.randomBytes(4).toString("hex").toUpperCase();
+  const joinCode =
+    crypto
+      .randomBytes(6)
+      .toString("base64url")
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, "")
+      .slice(0, 10) || crypto.randomBytes(4).toString("hex").toUpperCase();
   const validUntil = input.validUntil ? new Date(input.validUntil) : null;
   if (validUntil && Number.isNaN(validUntil.getTime())) {
     throw new AppError("Data de validade inválida.", 400, "INVALID_DATE");
@@ -125,100 +134,127 @@ export async function updateCampaign(ctx: TenantContext, campaignId: string, raw
     throw new AppError("Apenas o proprietário pode editar campanhas.", 403, "FORBIDDEN");
   }
   assertTenantActive(ctx.tenantStatus);
-  const input = campaignSchema.partial().parse(rawInput);
-  const db = await ensureDbReady();
+  // Zod 4 aplica defaults em campos opcionais. Um PATCH só altera as chaves enviadas.
+  const parsed = campaignSchema.partial().parse(rawInput);
+  const input = Object.fromEntries(
+    Object.entries(parsed).filter(([key]) => Object.hasOwn(rawInput as object, key)),
+  ) as typeof parsed;
+  const connection = await ensureDbReady();
+  return connection.transaction(async (db) => {
+    const [existing] = await db
+      .select()
+      .from(campaigns)
+      .where(and(eq(campaigns.id, campaignId), eq(campaigns.tenantId, ctx.tenantId)))
+      .limit(1)
+      .for("update");
 
-  const [existing] = await db
-    .select()
-    .from(campaigns)
-    .where(and(eq(campaigns.id, campaignId), eq(campaigns.tenantId, ctx.tenantId)))
-    .limit(1);
+    if (!existing) {
+      throw new AppError("Campanha não encontrada neste estabelecimento.", 404, "NOT_FOUND");
+    }
 
-  if (!existing) {
-    throw new AppError("Campanha não encontrada neste estabelecimento.", 404, "NOT_FOUND");
-  }
+    if (input.active === true && !existing.active) {
+      await enforcePlanCampaignLimit(ctx.tenantId, db);
+    }
 
-  if (input.active === true && !existing.active) {
-    await enforcePlanCampaignLimit(ctx.tenantId);
-  }
+    const validUntil =
+      input.validUntil === undefined
+        ? existing.validUntil
+        : input.validUntil
+          ? new Date(input.validUntil)
+          : null;
 
-  const validUntil =
-    input.validUntil === undefined
-      ? existing.validUntil
-      : input.validUntil
-        ? new Date(input.validUntil)
-        : null;
+    if (validUntil && Number.isNaN(validUntil.getTime())) {
+      throw new AppError("Data de validade inválida.", 400, "INVALID_DATE");
+    }
 
-  if (validUntil && Number.isNaN(validUntil.getTime())) {
-    throw new AppError("Data de validade inválida.", 400, "INVALID_DATE");
-  }
+    if (
+      (input.stampsRequired !== undefined && input.stampsRequired !== existing.stampsRequired) ||
+      (input.rewardTitle !== undefined && input.rewardTitle !== existing.rewardTitle) ||
+      (validUntil && (!existing.validUntil || validUntil < existing.validUntil))
+    ) {
+      const [joined] = await db
+        .select({ id: loyaltyCards.id })
+        .from(loyaltyCards)
+        .where(eq(loyaltyCards.campaignId, campaignId))
+        .limit(1);
+      if (joined)
+        throw new AppError(
+          "Há adesões. Crie outra campanha para mudar a meta, o prêmio ou encurtar a validade.",
+          409,
+          "ACQUIRED_RIGHTS",
+        );
+    }
+    // Preserva histórico e cartões já concluídos: não altera retroativamente o progresso dos clientes.
+    // Regras alteradas (ex.: meta de selos) são registradas em auditoria para rastreabilidade.
+    const changedFields: Record<string, { from: unknown; to: unknown }> = {};
+    if (input.name !== undefined && input.name !== existing.name) {
+      changedFields.name = { from: existing.name, to: input.name };
+    }
+    if (input.rewardTitle !== undefined && input.rewardTitle !== existing.rewardTitle) {
+      changedFields.rewardTitle = { from: existing.rewardTitle, to: input.rewardTitle };
+    }
+    if (input.stampsRequired !== undefined && input.stampsRequired !== existing.stampsRequired) {
+      changedFields.stampsRequired = { from: existing.stampsRequired, to: input.stampsRequired };
+    }
+    if (input.maxStampsPerDay !== undefined && input.maxStampsPerDay !== existing.maxStampsPerDay) {
+      changedFields.maxStampsPerDay = { from: existing.maxStampsPerDay, to: input.maxStampsPerDay };
+    }
+    if (input.active !== undefined && input.active !== existing.active) {
+      changedFields.active = { from: existing.active, to: input.active };
+    }
 
-  // Preserva histórico e cartões já concluídos: não altera retroativamente o progresso dos clientes.
-  // Regras alteradas (ex.: meta de selos) são registradas em auditoria para rastreabilidade.
-  const changedFields: Record<string, { from: unknown; to: unknown }> = {};
-  if (input.name !== undefined && input.name !== existing.name) {
-    changedFields.name = { from: existing.name, to: input.name };
-  }
-  if (input.rewardTitle !== undefined && input.rewardTitle !== existing.rewardTitle) {
-    changedFields.rewardTitle = { from: existing.rewardTitle, to: input.rewardTitle };
-  }
-  if (input.stampsRequired !== undefined && input.stampsRequired !== existing.stampsRequired) {
-    changedFields.stampsRequired = { from: existing.stampsRequired, to: input.stampsRequired };
-  }
-  if (input.maxStampsPerDay !== undefined && input.maxStampsPerDay !== existing.maxStampsPerDay) {
-    changedFields.maxStampsPerDay = { from: existing.maxStampsPerDay, to: input.maxStampsPerDay };
-  }
-  if (input.active !== undefined && input.active !== existing.active) {
-    changedFields.active = { from: existing.active, to: input.active };
-  }
+    await db
+      .update(campaigns)
+      .set({
+        name: input.name ?? existing.name,
+        description: input.description === undefined ? existing.description : input.description,
+        rewardTitle: input.rewardTitle ?? existing.rewardTitle,
+        rewardDescription:
+          input.rewardDescription === undefined
+            ? existing.rewardDescription
+            : input.rewardDescription,
+        stampsRequired: input.stampsRequired ?? existing.stampsRequired,
+        cardColor: input.cardColor ?? existing.cardColor,
+        stampColor: input.stampColor ?? existing.stampColor,
+        stampIcon: input.stampIcon ?? existing.stampIcon,
+        rulesText: input.rulesText === undefined ? existing.rulesText : input.rulesText,
+        eligibilityCriteria:
+          input.eligibilityCriteria === undefined
+            ? existing.eligibilityCriteria
+            : input.eligibilityCriteria,
+        maxStampsPerDay: input.maxStampsPerDay ?? existing.maxStampsPerDay,
+        allowMultipleCycles: input.allowMultipleCycles ?? existing.allowMultipleCycles,
+        validUntil,
+        active: input.active ?? existing.active,
+        updatedAt: new Date(),
+      })
+      .where(and(eq(campaigns.id, campaignId), eq(campaigns.tenantId, ctx.tenantId)));
 
-  await db
-    .update(campaigns)
-    .set({
-      name: input.name ?? existing.name,
-      description: input.description === undefined ? existing.description : input.description,
-      rewardTitle: input.rewardTitle ?? existing.rewardTitle,
-      rewardDescription:
-        input.rewardDescription === undefined ? existing.rewardDescription : input.rewardDescription,
-      stampsRequired: input.stampsRequired ?? existing.stampsRequired,
-      cardColor: input.cardColor ?? existing.cardColor,
-      stampColor: input.stampColor ?? existing.stampColor,
-      stampIcon: input.stampIcon ?? existing.stampIcon,
-      rulesText: input.rulesText === undefined ? existing.rulesText : input.rulesText,
-      eligibilityCriteria:
-        input.eligibilityCriteria === undefined
-          ? existing.eligibilityCriteria
-          : input.eligibilityCriteria,
-      maxStampsPerDay: input.maxStampsPerDay ?? existing.maxStampsPerDay,
-      allowMultipleCycles: input.allowMultipleCycles ?? existing.allowMultipleCycles,
-      validUntil,
-      active: input.active ?? existing.active,
-      updatedAt: new Date(),
-    })
-    .where(and(eq(campaigns.id, campaignId), eq(campaigns.tenantId, ctx.tenantId)));
+    await db.insert(auditLogs).values({
+      id: crypto.randomUUID(),
+      tenantId: ctx.tenantId,
+      actorUserId: ctx.userId,
+      action:
+        input.active === false && existing.active
+          ? "campaign.paused"
+          : input.active === true && !existing.active
+            ? "campaign.activated"
+            : "campaign.updated",
+      entityType: "campaign",
+      entityId: campaignId,
+      metadata: {
+        changedFields,
+        note: "Progresso e histórico dos cartões existentes preservados.",
+      },
+    });
 
-  await recordAuditLog({
-    tenantId: ctx.tenantId,
-    actorUserId: ctx.userId,
-    action: input.active === false && existing.active
-      ? "campaign.paused"
-      : input.active === true && !existing.active
-        ? "campaign.activated"
-        : "campaign.updated",
-    entityType: "campaign",
-    entityId: campaignId,
-    metadata: {
-      changedFields,
-      note: "Progresso e histórico dos cartões existentes preservados.",
-    },
+    const [updated] = await db
+      .select()
+      .from(campaigns)
+      .where(and(eq(campaigns.id, campaignId), eq(campaigns.tenantId, ctx.tenantId)))
+      .limit(1);
+    return updated;
   });
-
-  const [updated] = await db
-    .select()
-    .from(campaigns)
-    .where(and(eq(campaigns.id, campaignId), eq(campaigns.tenantId, ctx.tenantId)))
-    .limit(1);
-  return updated;
 }
 
 export async function listPublicCampaignsForTenant(tenantId: string) {

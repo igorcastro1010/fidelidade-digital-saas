@@ -158,6 +158,9 @@ export async function redeemReward(ctx: TenantContext, rawInput: unknown) {
       throw new AppError("Recompensa não encontrada neste estabelecimento.", 404, "NOT_FOUND");
     }
 
+    // Mesma ordem de bloqueio do estorno.
+    await tx.select({ id: loyaltyCards.id }).from(loyaltyCards)
+      .where(eq(loyaltyCards.id, target.cardId)).for("update");
     // Valida expiração da campanha quando houver validade configurada
     const [campCheck] = await tx
       .select({ validUntil: campaigns.validUntil })
@@ -208,7 +211,7 @@ export async function redeemReward(ctx: TenantContext, rawInput: unknown) {
       .limit(1);
 
     let nextCard = null;
-    if (oldCard) {
+    if (oldCard && redeemed.tierThreshold === null) {
       await tx
         .update(loyaltyCards)
         .set({ status: "closed", updatedAt: new Date() })

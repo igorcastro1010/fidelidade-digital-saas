@@ -10,7 +10,7 @@ import { validateImageUploadBytes } from "@/lib/storage";
 import { updateCampaign } from "@/services/campaign-service";
 import { upsertCampaignRewardTier } from "@/services/campaign-rewards-service";
 import { lookupRewardByCode, redeemReward } from "@/services/reward-service";
-import { issueStamp } from "@/services/stamp-service";
+import { issueStamp, reverseStamp } from "@/services/stamp-service";
 import { createTenantForUser } from "@/services/tenant-service";
 import { queuePushNotification, subscribeUserPush } from "@/services/push-service";
 import {
@@ -46,9 +46,18 @@ describe("Seloo V1.1 & V1.2 — Regras Operacionais, Push, Níveis e Cashback", 
       staffA,
       managerA,
       custUser,
-      ctxOwnerA: await resolveTenantContext({ userId: ownerA.id, requestedTenantId: seeded.tenantId }),
-      ctxStaffA: await resolveTenantContext({ userId: staffA.id, requestedTenantId: seeded.tenantId }),
-      ctxManagerA: await resolveTenantContext({ userId: managerA.id, requestedTenantId: seeded.tenantId }),
+      ctxOwnerA: await resolveTenantContext({
+        userId: ownerA.id,
+        requestedTenantId: seeded.tenantId,
+      }),
+      ctxStaffA: await resolveTenantContext({
+        userId: staffA.id,
+        requestedTenantId: seeded.tenantId,
+      }),
+      ctxManagerA: await resolveTenantContext({
+        userId: managerA.id,
+        requestedTenantId: seeded.tenantId,
+      }),
       ctxOwnerB: await resolveTenantContext({ userId: custUser.id, requestedTenantId: tenantB.id }),
     };
   }
@@ -59,11 +68,14 @@ describe("Seloo V1.1 & V1.2 — Regras Operacionais, Push, Níveis e Cashback", 
       const args = { userId: ctx.userId, requestedTenantId: seeded.tenantId };
       expect((await resolveTenantContext(args)).role).toBe(ctx.role);
       if (ctx.role !== "owner") {
-        await expect(resolveTenantContext({ ...args, allowedRoles: ["owner"] })).rejects.toMatchObject({code: "FORBIDDEN"});
+        await expect(
+          resolveTenantContext({ ...args, allowedRoles: ["owner"] }),
+        ).rejects.toMatchObject({ code: "FORBIDDEN" });
       }
     }
-    await expect(resolveTenantContext({ userId: custUser.id, requestedTenantId: seeded.tenantId }))
-      .rejects.toMatchObject({ code: "TENANT_ISOLATION_DENIED" });
+    await expect(
+      resolveTenantContext({ userId: custUser.id, requestedTenantId: seeded.tenantId }),
+    ).rejects.toMatchObject({ code: "TENANT_ISOLATION_DENIED" });
   });
 
   it("valida magic bytes de upload de imagem e rejeita arquivos falsificados", () => {
@@ -100,7 +112,10 @@ describe("Seloo V1.1 & V1.2 — Regras Operacionais, Push, Níveis e Cashback", 
     ).rejects.toThrow(/inativa/i);
 
     await updateCampaign(ctxOwnerA, seeded.campaignId, { active: true });
-    const ok = await issueStamp(ctxStaffA, { cardId: card.id, idempotencyKey: "reactivated-stamp" });
+    const ok = await issueStamp(ctxStaffA, {
+      cardId: card.id,
+      idempotencyKey: "reactivated-stamp",
+    });
     expect(ok.card?.stampsCount).toBe(8);
   });
 
@@ -143,11 +158,36 @@ describe("Seloo V1.1 & V1.2 — Regras Operacionais, Push, Níveis e Cashback", 
     expect(res.bonusRewardsUnlocked.length).toBe(1);
     expect(res.bonusRewardsUnlocked[0].title).toBe("Revisão rápida grátis");
 
-    const allRews = await db
-      .select()
-      .from(rewards)
-      .where(eq(rewards.cardId, "card-cust-jm-1-c1"));
+    const allRews = await db.select().from(rewards).where(eq(rewards.cardId, "card-cust-jm-1-c1"));
     expect(allRews.some((r) => r.title === "Revisão rápida grátis")).toBe(true);
+  });
+
+  it("serializa operações, preserva níveis e não fecha o cartão por bônus", async () => {
+    const { db, ctxOwnerA, ctxStaffA, seeded } = await setup();
+    const cardId = "card-cust-jm-1-c1";
+    await expect(
+      updateCampaign(ctxOwnerA, seeded.campaignId, { stampsRequired: 12 }),
+    ).rejects.toMatchObject({ code: "ACQUIRED_RIGHTS" });
+    await upsertCampaignRewardTier(ctxOwnerA, {
+      campaignId: seeded.campaignId,
+      stampsThreshold: 8,
+      title: "Bônus de teste",
+    });
+    const issue = () => issueStamp(ctxStaffA, { cardId, idempotencyKey: "race-stamp" });
+    const stamps = await Promise.all([issue(), issue()]);
+    const bonuses = stamps.flatMap((r) => r.bonusRewardsUnlocked);
+    expect(bonuses).toHaveLength(1);
+    const ninth = await issueStamp(ctxStaffA, { cardId, idempotencyKey: "ninth-stamp" });
+    await reverseStamp(ctxOwnerA, ninth.stamp.id, { reason: "Lançamento incorreto" });
+    const redeem = (key: string) =>
+      redeemReward(ctxStaffA, { rewardId: bonuses[0].id, idempotencyKey: key });
+    const attempts = await Promise.allSettled([redeem("first-attempt"), redeem("second-attempt")]);
+    expect(attempts.filter((a) => a.status === "fulfilled")).toHaveLength(1);
+    const [current] = await db.select().from(loyaltyCards).where(eq(loyaltyCards.id, cardId));
+    expect(current).toMatchObject({ status: "active", stampsCount: 8 });
+    await expect(
+      reverseStamp(ctxOwnerA, stamps[0].stamp.id, { reason: "Estorno indevido" }),
+    ).rejects.toMatchObject({ code: "REWARD_ALREADY_REDEEMED" });
   });
 
   it("aplica consentimento, deduplicação e limite de frequência no Web Push VAPID", async () => {
