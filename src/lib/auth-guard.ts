@@ -238,6 +238,7 @@ export async function listUserTenants(userId: string) {
       name: tenants.name,
       segment: tenants.segment,
       status: tenants.status,
+      logoUrl: tenants.logoUrl,
       primaryColor: tenants.primaryColor,
       accentColor: tenants.accentColor,
       role: memberships.role,
