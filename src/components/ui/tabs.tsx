@@ -1,0 +1,99 @@
+"use client";
+
+import * as React from "react";
+import { cn } from "@/lib/utils";
+
+interface TabsContextValue {
+  value: string;
+  onChange: (value: string) => void;
+}
+
+const TabsContext = React.createContext<TabsContextValue | null>(null);
+
+export function Tabs({
+  value,
+  onValueChange,
+  className,
+  children,
+}: {
+  value: string;
+  onValueChange: (v: string) => void;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <TabsContext.Provider value={{ value, onChange: onValueChange }}>
+      <div className={cn("w-full", className)}>{children}</div>
+    </TabsContext.Provider>
+  );
+}
+
+export function TabsList({
+  className,
+  children,
+}: {
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      role="tablist"
+      className={cn(
+        "inline-flex w-full items-center gap-1 overflow-x-auto rounded-xl bg-surface-muted p-1 sm:w-auto",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+export function TabsTrigger({
+  value,
+  className,
+  children,
+}: {
+  value: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  const ctx = React.useContext(TabsContext);
+  if (!ctx) throw new Error("TabsTrigger must be used inside Tabs");
+  const active = ctx.value === value;
+  return (
+    <button
+      role="tab"
+      type="button"
+      aria-selected={active}
+      onClick={() => ctx.onChange(value)}
+      className={cn(
+        "inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-all sm:text-sm",
+        active
+          ? "bg-surface text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.08)]"
+          : "text-muted-foreground hover:text-foreground",
+        className,
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function TabsContent({
+  value,
+  className,
+  children,
+}: {
+  value: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  const ctx = React.useContext(TabsContext);
+  if (!ctx) throw new Error("TabsContent must be used inside Tabs");
+  if (ctx.value !== value) return null;
+  return (
+    <div role="tabpanel" className={cn("mt-4", className)}>
+      {children}
+    </div>
+  );
+}
