@@ -1,0 +1,109 @@
+import fs from "node:fs";
+import path from "node:path";
+import { PGlite } from "@electric-sql/pglite";
+import { drizzle as drizzlePg, type NodePgDatabase } from "drizzle-orm/node-postgres";
+import { drizzle as drizzlePglite } from "drizzle-orm/pglite";
+import { Pool } from "pg";
+import * as schema from "./schema";
+
+export type AppDb = NodePgDatabase<typeof schema>;
+
+interface GlobalDbState {
+  db?: AppDb;
+  driver?: "pg" | "pglite";
+  pglite?: PGlite;
+  pool?: Pool;
+  initPromise?: Promise<void>;
+}
+
+const globalForDb = globalThis as unknown as { __selooDbState?: GlobalDbState };
+const state: GlobalDbState = (globalForDb.__selooDbState ??= {});
+
+function getPgliteTarget(): string {
+  if (process.env.PGLITE_DATA_DIR) return process.env.PGLITE_DATA_DIR;
+  if (process.env.NODE_ENV === "test" || process.env.VITEST) return "memory://";
+  const dir = path.resolve(process.cwd(), ".data", "pglite");
+  fs.mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+export function getDb(): AppDb {
+  if (state.db) return state.db;
+
+  const databaseUrl = process.env.DATABASE_URL?.trim();
+  if (databaseUrl) {
+    const pool = new Pool({
+      connectionString: databaseUrl,
+      max: 10,
+      ssl: databaseUrl.includes("localhost") || databaseUrl.includes("127.0.0.1")
+        ? false
+        : { rejectUnauthorized: true },
+    });
+    state.pool = pool;
+    state.driver = "pg";
+    state.db = drizzlePg(pool, { schema });
+    return state.db;
+  }
+
+  const target = getPgliteTarget();
+  const pglite = new PGlite(target);
+  state.pglite = pglite;
+  state.driver = "pglite";
+  state.db = drizzlePglite(pglite, { schema }) as unknown as AppDb;
+  return state.db;
+}
+
+export function getDbDriver(): "pg" | "pglite" {
+  if (!state.driver) getDb();
+  return state.driver!;
+}
+
+export async function runRawSql(sqlText: string): Promise<void> {
+  getDb();
+  if (state.driver === "pg" && state.pool) {
+    await state.pool.query(sqlText);
+    return;
+  }
+  if (state.driver === "pglite" && state.pglite) {
+    await state.pglite.exec(sqlText);
+    return;
+  }
+  throw new Error("Driver de banco não inicializado");
+}
+
+export async function ensureDbReady(): Promise<AppDb> {
+  const db = getDb();
+  if (!state.initPromise) {
+    state.initPromise = (async () => {
+      const { migrateSchema } = await import("./migrate-sql");
+      await migrateSchema();
+    })().catch((err) => {
+      state.initPromise = undefined;
+      throw err;
+    });
+  }
+  await state.initPromise;
+  return db;
+}
+
+export async function resetTestDb(): Promise<void> {
+  if (state.pglite) {
+    try {
+      await state.pglite.close();
+    } catch {
+      // ignora erro ao fechar em reset de teste
+    }
+  }
+  if (state.pool) {
+    try {
+      await state.pool.end();
+    } catch {
+      // ignora
+    }
+  }
+  state.db = undefined;
+  state.pglite = undefined;
+  state.pool = undefined;
+  state.driver = undefined;
+  state.initPromise = undefined;
+}
