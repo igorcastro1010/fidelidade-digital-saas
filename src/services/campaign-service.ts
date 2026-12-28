@@ -149,6 +149,29 @@ export async function updateCampaign(ctx: TenantContext, campaignId: string, raw
         ? new Date(input.validUntil)
         : null;
 
+  if (validUntil && Number.isNaN(validUntil.getTime())) {
+    throw new AppError("Data de validade inválida.", 400, "INVALID_DATE");
+  }
+
+  // Preserva histórico e cartões já concluídos: não altera retroativamente o progresso dos clientes.
+  // Regras alteradas (ex.: meta de selos) são registradas em auditoria para rastreabilidade.
+  const changedFields: Record<string, { from: unknown; to: unknown }> = {};
+  if (input.name !== undefined && input.name !== existing.name) {
+    changedFields.name = { from: existing.name, to: input.name };
+  }
+  if (input.rewardTitle !== undefined && input.rewardTitle !== existing.rewardTitle) {
+    changedFields.rewardTitle = { from: existing.rewardTitle, to: input.rewardTitle };
+  }
+  if (input.stampsRequired !== undefined && input.stampsRequired !== existing.stampsRequired) {
+    changedFields.stampsRequired = { from: existing.stampsRequired, to: input.stampsRequired };
+  }
+  if (input.maxStampsPerDay !== undefined && input.maxStampsPerDay !== existing.maxStampsPerDay) {
+    changedFields.maxStampsPerDay = { from: existing.maxStampsPerDay, to: input.maxStampsPerDay };
+  }
+  if (input.active !== undefined && input.active !== existing.active) {
+    changedFields.active = { from: existing.active, to: input.active };
+  }
+
   await db
     .update(campaigns)
     .set({
@@ -177,9 +200,17 @@ export async function updateCampaign(ctx: TenantContext, campaignId: string, raw
   await recordAuditLog({
     tenantId: ctx.tenantId,
     actorUserId: ctx.userId,
-    action: "campaign.updated",
+    action: input.active === false && existing.active
+      ? "campaign.paused"
+      : input.active === true && !existing.active
+        ? "campaign.activated"
+        : "campaign.updated",
     entityType: "campaign",
     entityId: campaignId,
+    metadata: {
+      changedFields,
+      note: "Progresso e histórico dos cartões existentes preservados.",
+    },
   });
 
   const [updated] = await db
