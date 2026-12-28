@@ -278,6 +278,85 @@ CREATE TABLE IF NOT EXISTS "local_outbox_emails" (
   "status" text NOT NULL DEFAULT 'queued_local',
   "created_at" timestamptz NOT NULL DEFAULT now()
 );
+
+-- V1.2.3 feature flags em tenants existentes (idempotente)
+ALTER TABLE "tenants" ADD COLUMN IF NOT EXISTS "enable_points" boolean NOT NULL DEFAULT false;
+ALTER TABLE "tenants" ADD COLUMN IF NOT EXISTS "enable_cashback" boolean NOT NULL DEFAULT false;
+ALTER TABLE "tenants" ADD COLUMN IF NOT EXISTS "points_per_real" integer NOT NULL DEFAULT 1;
+ALTER TABLE "tenants" ADD COLUMN IF NOT EXISTS "cashback_percent_bps" integer NOT NULL DEFAULT 0;
+ALTER TABLE "tenants" ADD COLUMN IF NOT EXISTS "credit_validity_days" integer NOT NULL DEFAULT 90;
+
+CREATE TABLE IF NOT EXISTS "push_subscriptions" (
+  "id" text PRIMARY KEY NOT NULL,
+  "user_id" text NOT NULL REFERENCES "user"("id") ON DELETE CASCADE,
+  "tenant_id" text REFERENCES "tenants"("id") ON DELETE CASCADE,
+  "endpoint" text NOT NULL UNIQUE,
+  "p256dh" text NOT NULL,
+  "auth" text NOT NULL,
+  "active" boolean NOT NULL DEFAULT true,
+  "birthday_consent" boolean NOT NULL DEFAULT false,
+  "birthday_month_day" text,
+  "consent_granted_at" timestamptz NOT NULL DEFAULT now(),
+  "created_at" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS "push_subscriptions_user_idx" ON "push_subscriptions" ("user_id");
+
+CREATE TABLE IF NOT EXISTS "push_notifications_log" (
+  "id" text PRIMARY KEY NOT NULL,
+  "user_id" text NOT NULL REFERENCES "user"("id") ON DELETE CASCADE,
+  "tenant_id" text REFERENCES "tenants"("id") ON DELETE CASCADE,
+  "category" text NOT NULL,
+  "dedup_key" text NOT NULL UNIQUE,
+  "title" text NOT NULL,
+  "body" text NOT NULL,
+  "status" text NOT NULL DEFAULT 'queued_local',
+  "scheduled_for" timestamptz,
+  "sent_at" timestamptz,
+  "created_at" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS "push_notifications_log_user_idx" ON "push_notifications_log" ("user_id", "created_at");
+
+CREATE TABLE IF NOT EXISTS "campaign_rewards" (
+  "id" text PRIMARY KEY NOT NULL,
+  "tenant_id" text NOT NULL REFERENCES "tenants"("id") ON DELETE CASCADE,
+  "campaign_id" text NOT NULL REFERENCES "campaigns"("id") ON DELETE CASCADE,
+  "stamps_threshold" integer NOT NULL,
+  "title" text NOT NULL,
+  "description" text,
+  "active" boolean NOT NULL DEFAULT true,
+  "created_at" timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS "campaign_rewards_campaign_threshold_uniq"
+  ON "campaign_rewards" ("campaign_id", "stamps_threshold");
+CREATE INDEX IF NOT EXISTS "campaign_rewards_tenant_idx" ON "campaign_rewards" ("tenant_id");
+
+CREATE TABLE IF NOT EXISTS "wallet_accounts" (
+  "id" text PRIMARY KEY NOT NULL,
+  "tenant_id" text NOT NULL REFERENCES "tenants"("id") ON DELETE CASCADE,
+  "customer_id" text NOT NULL REFERENCES "customers"("id") ON DELETE CASCADE,
+  "points_balance" integer NOT NULL DEFAULT 0,
+  "cashback_balance_cents" integer NOT NULL DEFAULT 0,
+  "updated_at" timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS "wallet_accounts_tenant_customer_uniq"
+  ON "wallet_accounts" ("tenant_id", "customer_id");
+
+CREATE TABLE IF NOT EXISTS "wallet_ledger" (
+  "id" text PRIMARY KEY NOT NULL,
+  "tenant_id" text NOT NULL REFERENCES "tenants"("id") ON DELETE CASCADE,
+  "customer_id" text NOT NULL REFERENCES "customers"("id") ON DELETE CASCADE,
+  "account_id" text NOT NULL REFERENCES "wallet_accounts"("id") ON DELETE CASCADE,
+  "kind" text NOT NULL,
+  "amount" integer NOT NULL,
+  "purchase_amount_cents" integer,
+  "idempotency_key" text NOT NULL UNIQUE,
+  "note" text,
+  "expires_at" timestamptz,
+  "actor_user_id" text REFERENCES "user"("id"),
+  "created_at" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS "wallet_ledger_tenant_customer_idx" ON "wallet_ledger" ("tenant_id", "customer_id");
+CREATE INDEX IF NOT EXISTS "wallet_ledger_created_idx" ON "wallet_ledger" ("created_at");
 `;
 
 export async function migrateSchema(): Promise<void> {

@@ -48,6 +48,12 @@ export const tenants = pgTable(
     planId: text("plan_id")
       .notNull()
       .references(() => plans.id),
+    // Feature flags de modalidades (selos é o padrão; pontos e cashback desligados por padrão)
+    enablePoints: boolean("enable_points").notNull().default(false),
+    enableCashback: boolean("enable_cashback").notNull().default(false),
+    pointsPerReal: integer("points_per_real").notNull().default(1),
+    cashbackPercentBps: integer("cashback_percent_bps").notNull().default(0), // ex.: 500 = 5,00%
+    creditValidityDays: integer("credit_validity_days").notNull().default(90),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -341,3 +347,113 @@ export const localOutboxEmails = pgTable("local_outbox_emails", {
   status: text("status").notNull().default("queued_local"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+// V1.2.1 — Web Push VAPID (consentimento, limite de frequência e deduplicação)
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    tenantId: text("tenant_id").references(() => tenants.id, { onDelete: "cascade" }),
+    endpoint: text("endpoint").notNull().unique(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    active: boolean("active").notNull().default(true),
+    birthdayConsent: boolean("birthday_consent").notNull().default(false),
+    birthdayMonthDay: text("birthday_month_day"), // formato MM-DD opcional
+    consentGrantedAt: timestamp("consent_granted_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("push_subscriptions_user_idx").on(t.userId)],
+);
+
+export const pushNotificationsLog = pgTable(
+  "push_notifications_log",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    tenantId: text("tenant_id").references(() => tenants.id, { onDelete: "cascade" }),
+    category: text("category").notNull(), // new_stamp | reward_available | reward_expiring | inactive_customer | birthday
+    dedupKey: text("dedup_key").notNull().unique(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    status: text("status").notNull().default("queued_local"), // queued_local | sent | skipped_rate_limit | skipped_no_consent
+    scheduledFor: timestamp("scheduled_for", { withTimezone: true }),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("push_notifications_log_user_idx").on(t.userId, t.createdAt)],
+);
+
+// V1.2.2 — Múltiplas recompensas / níveis por campanha
+export const campaignRewards = pgTable(
+  "campaign_rewards",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    campaignId: text("campaign_id")
+      .notNull()
+      .references(() => campaigns.id, { onDelete: "cascade" }),
+    stampsThreshold: integer("stamps_threshold").notNull(),
+    title: text("title").notNull(),
+    description: text("description"),
+    active: boolean("active").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("campaign_rewards_campaign_threshold_uniq").on(t.campaignId, t.stampsThreshold),
+    index("campaign_rewards_tenant_idx").on(t.tenantId),
+  ],
+);
+
+// V1.2.3 — Contas e razão contábil de Pontos & Cashback (crédito interno não sacável)
+export const walletAccounts = pgTable(
+  "wallet_accounts",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    customerId: text("customer_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    pointsBalance: integer("points_balance").notNull().default(0),
+    cashbackBalanceCents: integer("cashback_balance_cents").notNull().default(0),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("wallet_accounts_tenant_customer_uniq").on(t.tenantId, t.customerId)],
+);
+
+export const walletLedger = pgTable(
+  "wallet_ledger",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    customerId: text("customer_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    accountId: text("account_id")
+      .notNull()
+      .references(() => walletAccounts.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(), // points_earn | points_redeem | points_reverse | cashback_earn | cashback_redeem | cashback_reverse
+    amount: integer("amount").notNull(), // positivo ou negativo; pontos inteiros ou centavos BRL
+    purchaseAmountCents: integer("purchase_amount_cents"),
+    idempotencyKey: text("idempotency_key").notNull().unique(),
+    note: text("note"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    actorUserId: text("actor_user_id").references(() => user.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("wallet_ledger_tenant_customer_idx").on(t.tenantId, t.customerId),
+    index("wallet_ledger_created_idx").on(t.createdAt),
+  ],
+);
