@@ -1,4 +1,14 @@
-# Status do Projeto — Seloo
+# Seloo V1.3.6 • Demonstração
+
+Branch `audit/seloo-v1.3` a partir de v1.2.5. Código `1b987ad` aprovado na [CI](https://github.com/igorcastro1010/fidelidade-digital-saas/actions/runs/52357517062). Lint, typecheck, 18 testes Vitest, PostgreSQL 16, build e seis E2E. Matriz de 304 combinações em Chromium.
+
+Sem produção, cobrança ou piloto iniciado. Consulte [auditoria](AUDITORIA_V1.3.md), [integrações](INTEGRACOES.md) e [critérios de liberação](PRONTIDAO_PRODUCAO.md).
+
+## Arquivo histórico de V1.2.5 (superado)
+
+<details><summary>Registro anterior</summary>
+
+## Status do Projeto — Seloo
 
 - **Versão atual:** `V1.2.5` (publicada no GitHub com CI 100% verde)
 - **Branch:** `main`
@@ -15,3 +25,4 @@
 3. Envio do arquivo oficial da logo da **Jack Motos** (identificação textual provisória ativa).
 4. Escolha de hospedagem comercial fora do plano Vercel Hobby.
 5. Revisão jurídica final das páginas `/privacidade` e `/termos` (LGPD).
+</details>

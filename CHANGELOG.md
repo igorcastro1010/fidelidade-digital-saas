@@ -4,6 +4,34 @@ Todas as mudanças relevantes deste projeto são documentadas aqui, seguindo [Co
 
 ## [Unreleased]
 
+## [1.3.6] - 2026-12-28
+
+Ensaio isolado Jack Motos, privacidade e guia de 30 dias. Ver [auditoria](docs/AUDITORIA_V1.3.md).
+
+## [1.3.5] - 2026-12-28
+
+Integrações, fila, armazenamento e limites de homologação. Ver [auditoria](docs/AUDITORIA_V1.3.md).
+
+## [1.3.4] - 2026-12-28
+
+Matriz visual, acessibilidade e correções responsivas. Ver [auditoria](docs/AUDITORIA_V1.3.md).
+
+## [1.3.3] - 2026-12-28
+
+Comandos de baixo consumo e medições. Ver [auditoria](docs/AUDITORIA_V1.3.md).
+
+## [1.3.2] - 2026-12-28
+
+Concorrência, bônus, estornos e campanhas. Ver [auditoria](docs/AUDITORIA_V1.3.md).
+
+## [1.3.1] - 2026-12-28
+
+Segurança, sessões, convites e perfis. Ver [auditoria](docs/AUDITORIA_V1.3.md).
+
+## [1.3.0] - 2026-12-28
+
+Arquitetura, erros da API e isolamento de testes. Ver [auditoria](docs/AUDITORIA_V1.3.md).
+
 ## [1.2.5] - 2026-12-28
 ### Adicionado (V1.1.0 → V1.2.5)
 - **V1.1.0:** Modal de edição e alternância ativar/pausar campanhas em `/painel/campanhas`, preservando progresso dos clientes e registrando diff em auditoria.

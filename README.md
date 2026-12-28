@@ -20,13 +20,11 @@ Plataforma SaaS multiempresa de fidelização digital com cartões de selos pers
 ## Execução Local (zero credenciais externas)
 ```bash
 pnpm install
-cp .env.example .env.local   # ajuste os segredos locais
-pnpm db:migrate
-pnpm db:seed
-pnpm dev
+pnpm build:low
+pnpm demo:local
 ```
 
-Acesse `http://localhost:3000`.
+Acesse http://127.0.0.1:3000/demo para o ensaio fictício. Consulte a [auditoria V1.3](docs/AUDITORIA_V1.3.md) e o [roteiro Jack Motos](docs/PILOTO_JACK_MOTOS.md).
 
 ### Comandos úteis
 | Comando | Descrição |
@@ -37,7 +35,7 @@ Acesse `http://localhost:3000`.
 | `pnpm typecheck` | Verificação TypeScript |
 | `pnpm test` | Testes unitários e integração (Vitest) |
 | `pnpm test:e2e` | Testes ponta a ponta (Playwright) |
-| `pnpm db:seed` | Popula planos e ambiente demo Jack Motos |
+| `pnpm db:seed` | Exclusivo da demo isolada. Para apenas planos use `pnpm db:plans` |
 | `pnpm knowledge:status` | Status do Graphify e Vault Obsidian local |
 | `pnpm knowledge:update` | Atualiza grafo Graphify localmente (sem LLM) |
 | `pnpm knowledge:sync` | Sincroniza blocos automáticos no Vault Obsidian |

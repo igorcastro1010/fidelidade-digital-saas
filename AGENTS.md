@@ -47,7 +47,10 @@ Plataforma SaaS multiempresa de fidelização digital (cartões de selos, QR Cod
 - `pnpm test` — Vitest (unitários + integração)
 - `pnpm test:e2e` — Playwright
 - `pnpm build` — build de produção
-- `pnpm db:seed` — popular planos e piloto fictício Jack Motos
+- `pnpm db:plans` — inserir planos ausentes sem usuários fictícios
+- `pnpm build:low` e `pnpm demo:local` — ensaio local em loopback, PGlite separado. Nunca ligar a demonstração a banco externo.
+- `pnpm verify:low` seguido de `pnpm test:e2e` — porta 3000 livre e sem outro processo na base. Manter o PostgreSQL descartável da CI.
+- V1.3.6 — consultar docs/AUDITORIA_V1.3.md e docs/PRONTIDAO_PRODUCAO.md. Preservar direitos adquiridos e consentimento explícito. Sem implantação ou envios automáticos.
 - `pnpm knowledge:init` / `update` / `status` / `sync` — integração local Graphify + Obsidian
 
 ## Segurança & Git
