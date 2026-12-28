@@ -1,20 +1,15 @@
 # Handoff entre Agentes — Seloo
 
-- **Versão atual:** `V1.0.0`
-- **Última tarefa concluída:** Criação e publicação do repositório público `igorcastro1010/fidelidade-digital-saas`, envio de `main` e tags, correção da CI (`db:migrate` + `db:seed` e `mkdirSync` recursivo em `PGLITE_DATA_DIR`), CI verde (`run 52343702524`) e promoção da tag `v1.0.0`.
-- **Próxima tarefa:** Evolução pós-V1.0 (credenciais de produção quando desejado, logo oficial da Jack Motos, piloto de 30 dias e validação INPI/domínio).
-- **Arquivos envolvidos:** `.github/workflows/ci.yml`, `src/db/index.ts`, `CHANGELOG.md`, `docs/STATUS.md`, `docs/TASKS.md`, `docs/HANDOFF.md`, `docs/TESTES.md`.
+- **Versão atual:** `V1.2.5`
+- **Última tarefa concluída:** Implementação integral e validação em CI de todas as versões `V1.1.0` → `V1.1.8` e `V1.2.0` → `V1.2.5` (`run 52349774455` verde).
+- **Próxima tarefa:** Quando o usuário autorizar início comercial: conectar credenciais de produção, aplicar logo oficial da Jack Motos, validar marca no INPI/domínio e concluir revisão jurídica de `/privacidade` e `/termos`.
+- **Arquivos envolvidos:** `src/app/painel/campanhas/page.tsx`, `src/components/loyalty/campaign-poster-modal.tsx`, `src/components/loyalty/app-shell.tsx`, `src/components/loyalty/panel-shell.tsx`, `src/components/loyalty/logo-uploader.tsx`, `src/components/loyalty/modality-flags-card.tsx`, `src/components/pwa/pwa-manager.tsx`, `src/app/admin/page.tsx`, `src/app/privacidade/page.tsx`, `src/app/termos/page.tsx`, `src/services/push-service.ts`, `src/services/campaign-rewards-service.ts`, `src/services/loyalty-modes-service.ts`, `tests/unit/v11_v12.test.ts`, `tests/e2e/app.spec.ts`.
 - **Dependências:** Node 24, pnpm 12.31.0, Graphify 0.9.93 (opcional).
 - **Testes executados:**
-  - `pnpm lint` (0 erros, 0 warnings)
-  - `pnpm typecheck` (0 erros)
-  - `pnpm test` (7/7 passaram em PGlite em memória)
-  - `pnpm build` (42/42 rotas compiladas)
-  - `pnpm test:e2e` (4/4 passaram no Chromium)
-  - GitHub Actions `CI` (`run 52343702524` — todas as etapas aprovadas)
+  - GitHub Actions `CI` (`run 52349774455` em `ubuntu-latest`): Lint, Typecheck, 13 testes Vitest (`core.test.ts` + `v11_v12.test.ts`), Build, Migrate/Seed e 4 suítes E2E Playwright (claro/escuro, 8 viewports, axe-core, PWA) — **todos aprovados**.
 - **Decisões importantes:**
-  - Dual-driver PostgreSQL (Neon / PGlite) com atomicidade de `audit_logs` dentro de `tx`.
-  - `turbopack.rules["*.css"]` mantido em `next.config.ts` para Tailwind v4.
-  - Sem licença open source.
-- **Pendências:** Credenciais opcionais de produção (Neon, Resend, R2, Mercado Pago), validação INPI/domínio, logo oficial da Jack Motos e revisão jurídica LGPD.
-- **Problemas conhecidos:** Nenhum bloqueador técnico.
+  - Pontos e cashback interno ficam atrás de feature flags **desativadas por padrão** (precisão inteira em centavos/basis points, sem saque bancário).
+  - Web Push VAPID opera em fila local (`queued_local`) sem chaves VAPID e nunca dispara envios reais em testes.
+  - Em hosts Windows com pouca RAM livre, use `node --liftoff-only ./node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000` (já configurado em `playwright.config.ts`).
+- **Pendências:** Credenciais de produção (Neon, Resend, R2, Mercado Pago, VAPID), INPI/domínio, logo oficial Jack Motos e revisão jurídica LGPD.
+- **Problemas conhecidos:** Nenhum bloqueador técnico no repositório/CI. Localmente o host Windows apresentou pouca RAM livre em rodadas pesadas (`tsc`/`vitest` passaram integralmente na CI).

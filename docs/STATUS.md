@@ -1,23 +1,17 @@
 # Status do Projeto — Seloo
 
-- **Versão atual:** `V1.0.0` (publicada no GitHub com CI aprovada)
+- **Versão atual:** `V1.2.5` (publicada no GitHub com CI 100% verde)
 - **Branch:** `main`
-- **Repositório remoto:** `https://github.com/igorcastro1010/fidelidade-digital-saas` (**público**, publicado com histórico completo e tags `v0.0.0` → `v1.0.0`)
-- **CI (GitHub Actions):** aprovado (`run 52343702524` — Lint, Typecheck, Testes Unitários/Integração, Build, Migrate/Seed e E2E Playwright)
+- **Repositório remoto:** `https://github.com/igorcastro1010/fidelidade-digital-saas` (**público**, tags `v0.0.0` → `v1.2.5`)
+- **CI (GitHub Actions):** aprovado (`run 52349774455` no commit `8a92094` — Lint, Typecheck, 13 testes unitários/integração, Build, Migrate/Seed e 4 suítes E2E Playwright cobrindo temas claro/escuro e 8 viewports)
 - **Banco local:** PGlite (`.data/pglite` em dev/E2E; `memory://` no Vitest); compatível com Neon PostgreSQL via `DATABASE_URL`
-- **Qualidade local verificada:**
-  - `pnpm lint` → aprovado (0 erros, 0 warnings)
-  - `pnpm typecheck` → aprovado (0 erros)
-  - `pnpm test` → aprovado (7/7 testes de integração)
-  - `pnpm build` → aprovado (42/42 rotas)
-  - `pnpm test:e2e` → aprovado (4/4 testes, 8 viewports, axe-core, PWA e screenshots inspecionadas)
-  - `pnpm audit --audit-level=high` → 0 vulnerabilidades altas/críticas (1 moderada transitiva)
-- **Graphify:** `0.9.93` — 623 nós, 1.961 arestas, 44 comunidades (AST local, sem API paga)
+- **Modalidades:** **Selos** ativa por padrão; **Pontos** e **Cashback em crédito interno** disponíveis atrás de feature flags (**desativadas por padrão**)
+- **Graphify:** `0.9.93` — 693 nós, 2.298 arestas, 40 comunidades (AST local, sem API paga)
 - **Obsidian Vault:** `Fidelidade Digital SaaS` (60 notas Markdown, fora do Git, sincronizado)
 
-## Pendências externas (não bloqueiam o uso ou desenvolvimento)
-1. Credenciais opcionais para produção: `DATABASE_URL` (Neon), `RESEND_API_KEY`, `R2_*` (Cloudflare R2), `MERCADOPAGO_ACCESS_TOKEN` / `MERCADOPAGO_WEBHOOK_SECRET`.
+## Pendências externas (não bloqueiam o uso local)
+1. Credenciais opcionais de produção: `DATABASE_URL` (Neon), `RESEND_API_KEY`, `R2_*` (Cloudflare R2), `MERCADOPAGO_ACCESS_TOKEN` / `MERCADOPAGO_WEBHOOK_SECRET`, `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` (Web Push real).
 2. Verificação formal da marca **Seloo** no INPI e registro de domínio.
 3. Envio do arquivo oficial da logo da **Jack Motos** (identificação textual provisória ativa).
-4. Migração de hospedagem comercial (Vercel Hobby proíbe uso comercial).
-5. Revisão jurídica final dos textos LGPD (Política de Privacidade, Termos de Uso, DPO).
+4. Escolha de hospedagem comercial fora do plano Vercel Hobby.
+5. Revisão jurídica final das páginas `/privacidade` e `/termos` (LGPD).

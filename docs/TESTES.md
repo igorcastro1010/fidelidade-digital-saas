@@ -1,28 +1,32 @@
 # Resultados e Estratégia de Testes — Seloo
 
-## Última execução local (2026-12-28)
-| Camada | Comando | Resultado |
-| --- | --- | --- |
-| ESLint | `pnpm lint` | Passou (0 erros, 0 warnings) |
-| TypeScript | `pnpm typecheck` | Passou (0 erros) |
-| Unitários/Integração | `pnpm test` | 7/7 passaram (Vitest + PGlite em memória) |
-| Migração + Seed | `pnpm db:migrate && pnpm db:seed` | Passaram (driver `pglite`) |
-| Build de produção | `pnpm build` | Passou (42/42 rotas Next.js 16.5.3 + Tailwind v4) |
-| E2E / Visual / A11y | `pnpm test:e2e` | 4/4 passaram (Chromium, 8 viewports, axe-core, PWA) |
-| Auditoria deps | `pnpm audit --audit-level=high` | 0 críticas/altas (1 moderada transitiva) |
-| CI GitHub Actions | `.github/workflows/ci.yml` | Passou (`run 52343702524` em `ubuntu-latest`) |
+## Última execução validada na CI (`V1.2.5`, 2026-12-28)
+- **Workflow:** `.github/workflows/ci.yml` (`ubuntu-latest`, Node 24)
+- **Execução:** [`run 52349774455`](https://github.com/igorcastro1010/fidelidade-digital-saas/actions/runs/52349774455) (commit `8a92094`)
 
-## Cobertura de testes
-- **Unitários/Integração (`tests/unit/core.test.ts`):**
-  1. Isolamento multi-tenant completo entre Empresa A e Empresa B.
-  2. Assinatura HMAC-SHA256, detecção de adulteração e expiração de QR Token.
-  3. Prevenção de selos duplicados (`idempotencyKey`), replay de QR, limite diário e estorno por gerente.
-  4. Bloqueio de auto-carimbo quando funcionário é o próprio cliente.
-  5. Resgate atômico sob concorrência (`Promise.allSettled`) + criação automática do ciclo 2.
-  6. RBAC, bloqueio de tenant suspenso, cálculo de relatórios e neutralização de CSV injection.
-  7. Verificação HMAC e deduplicação idempotente de webhooks Mercado Pago.
-- **E2E (`tests/e2e/app.spec.ts`):**
-  1. Landing `/` sem erros de console nem overflow horizontal nos 8 viewports (`320`, `360`, `375`, `390`, `430`, `768`, `1024`, `1440`) + fluxo completo no simulador `/demo` (selos → meta concluída → resgate → ciclo 2).
-  2. PWA manifest (`/manifest.webmanifest`), Service Worker (`/sw.js`), página `/offline` e auditoria `axe-core` sem violações `critical` ou `serious`.
-  3. Fluxo autenticado proprietário Jack Motos (`/login` → `/painel` → `/painel/operacao` → `/painel/relatorios`).
-  4. Fluxo autenticado cliente mobile (`/carteira` em `375×812` + modal QR Code efêmero) e Super Admin (`/admin` em `1440×900`).
+| Etapa | Resultado |
+| --- | --- |
+| ESLint (`pnpm lint`) | Passou |
+| TypeScript (`pnpm typecheck`) | Passou |
+| Vitest (`core.test.ts` + `v11_v12.test.ts` — 13 testes) | Passou |
+| Build Next.js 16.5.3 (`pnpm build`) | Passou |
+| Playwright Chromium install | Passou |
+| Migrate & Seed PGlite (`db:migrate && db:seed`) | Passou |
+| E2E Playwright (`tests/e2e/app.spec.ts` — 4 suítes) | Passou |
+
+## Cobertura unitária/integração adicional (`tests/unit/v11_v12.test.ts`)
+1. Validação de magic bytes no upload de imagem (PNG válido vs conteúdo falsificado vs limite de 2 MB).
+2. Edição e pausa de campanha preservando progresso dos clientes e bloqueando novos selos em campanha pausada.
+3. Consulta manual por `redeemCode` com isolamento entre empresas e detecção de prêmio já utilizado.
+4. Desbloqueio automático de múltiplas recompensas/níveis intermediários (`campaign_rewards`).
+5. Web Push VAPID: respeito a consentimento, opt-in específico de aniversário e deduplicação idempotente.
+6. Pontos e cashback interno: desativados por padrão, precisão exata em centavos/basis points, idempotência, isolamento multi-tenant, bloqueio de saldo insuficiente e estorno restrito a gerente/proprietário.
+
+## Cobertura E2E (`tests/e2e/app.spec.ts`)
+- Landing `/` nos 8 viewports (`320`, `360`, `375`, `390`, `430`, `768`, `1024`, `1440`) sem overflow nem erros de console.
+- Alternância de **tema claro e tema escuro** com captura.
+- Páginas `/privacidade`, `/termos`, `/c/jack-motos` e simulador `/demo`.
+- Manifesto PWA, Service Worker, `/offline` e auditoria `axe-core` sem violações críticas/sérias.
+- Proprietário: dashboard, `/painel/campanhas` (modal Cartaz A4/A5), `/painel/operacao` (prévia manual `JM-FREE-DEMO`), `/painel/equipe`, `/painel/assinatura`, `/painel/configuracoes` (modalidades) e menu mobile "Mais" bottom sheet.
+- Cliente mobile (`/carteira`): contagem regressiva "Faltam 3 selos", botão "Instalar aplicativo" e modal guia iOS/Android.
+- Super Admin (`/admin`): 6 abas (Visão geral, Estabelecimentos, Planos com botão Editar, Assinaturas, Pagamentos, Auditoria).

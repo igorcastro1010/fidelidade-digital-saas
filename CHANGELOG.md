@@ -4,6 +4,23 @@ Todas as mudanças relevantes deste projeto são documentadas aqui, seguindo [Co
 
 ## [Unreleased]
 
+## [1.2.5] - 2026-12-28
+### Adicionado (V1.1.0 → V1.2.5)
+- **V1.1.0:** Modal de edição e alternância ativar/pausar campanhas em `/painel/campanhas`, preservando progresso dos clientes e registrando diff em auditoria.
+- **V1.1.1:** Cartaz imprimível profissional A4/A5 (`CampaignPosterModal`) com logo, recompensa, CTA, cores, QR Code de alta correção, impressão direta e exportação em PDF.
+- **V1.1.2:** Botão "Mais" com bottom sheet animado/acessível no mobile (`AppShell`).
+- **V1.1.3:** Seletor de estabelecimento na sidebar desktop e no menu mobile (`PanelShell`) usando `POST /api/tenants/current` com isolamento validado no servidor.
+- **V1.1.4:** Consulta e resgate manual por `redeemCode` em `/painel/operacao` (`GET /api/rewards/lookup`) com prévia, validação de validade/uso/tenant e rate limit.
+- **V1.1.5:** Painel `/admin` com 6 abas (Visão geral, Estabelecimentos, Planos com modal de edição completo, Assinaturas, Pagamentos, Auditoria) preservando contratos existentes.
+- **V1.1.6:** Toasts em `bottom-center` no mobile (sem sobrepor cabeçalho), safe-area e botão visível "Instalar aplicativo" em `/carteira` com detecção standalone e guia iOS/Android.
+- **V1.1.7:** Upload real de logo (PNG, JPG, WebP) com validação de magic bytes, recorte/zoom em canvas, substituição/remoção, URL HTTPS alternativa e adaptador pronto para Cloudflare R2.
+- **V1.1.8:** Páginas `/privacidade` e `/termos` linkadas no cadastro e rodapé com aviso explícito de revisão jurídica pendente.
+- **V1.2.0:** Mensagem "Faltam X selos", destaque/celebração ao completar meta, respeito a `prefers-reduced-motion` e compartilhamento seguro do link público (sem expor códigos privados).
+- **V1.2.1:** Infraestrutura Web Push VAPID (`push_subscriptions`, `push_notifications_log`, `/api/push`, handlers no `sw.js`) com consentimento, aniversário opt-in, deduplicação e limite de frequência (sem envio real em testes).
+- **V1.2.2:** Múltiplas recompensas intermediárias por campanha (`campaign_rewards`, `/api/campaigns/rewards`) integradas ao fluxo atômico de selos.
+- **V1.2.3:** Modalidades configuráveis **Pontos** e **Cashback em crédito interno** (`wallet_accounts`, `wallet_ledger`, `/api/modalities`, `ModalityFlagsCard`) atrás de feature flags **desativadas por padrão**, precisão em inteiros/centavos, estorno, validade e zero movimentação bancária real.
+- **V1.2.4 & V1.2.5:** Suíte expandida Vitest (`tests/unit/v11_v12.test.ts`) e Playwright (claro/escuro, 8 viewports, `/privacidade`, `/termos`, `/c/jack-motos`, cartaz A4/A5, prévia `redeemCode`, mobile "Mais", carteira e admin).
+
 ## [1.0.0] - 2026-12-28
 Release estável publicada no repositório público `igorcastro1010/fidelidade-digital-saas` com GitHub Actions aprovado em todas as etapas (`Lint`, `Typecheck`, `Unit & Integration Tests`, `Build`, `Prepare database for E2E` e `E2E Tests`).
 

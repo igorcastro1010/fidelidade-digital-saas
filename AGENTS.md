@@ -35,7 +35,8 @@ Plataforma SaaS multiempresa de fidelização digital (cartões de selos, QR Cod
 - **Antifraude**: cliente nunca carimba o próprio cartão. Selos e resgates usam transações atômicas + `idempotencyKey` + `auditLogs`.
 - **QR Code**: sempre tokens efêmeros assinados (HMAC-SHA256) sem expor IDs internos.
 - **Banco Dual-Driver**: `DATABASE_URL` definido → PostgreSQL (`pg` / Neon). Ausente → PGlite local (`.data/pglite` ou `memory://` em testes).
-- **Integrações opcionais**: Resend (fallback: `local_outbox_emails`), Cloudflare R2 (fallback: upload validado/data URL), Mercado Pago Sandbox (fallback: sandbox simulado). Nunca faça cobranças reais.
+- **Integrações opcionais**: Resend (fallback: `local_outbox_emails`), Cloudflare R2 (fallback: upload validado/data URL), Mercado Pago Sandbox (fallback: sandbox simulado), Web Push VAPID (fallback: `push_notifications_log` local). Nunca faça cobranças ou envios reais em testes.
+- **Modalidades**: **Selos** é padrão. **Pontos** e **Cashback interno** ficam atrás de feature flags desativadas por padrão (`tenants.enable_points`, `tenants.enable_cashback`).
 - **Next.js 16**: use `src/proxy.ts` em vez de `middleware.ts`. Consulte `node_modules/next/dist/docs/` ao usar APIs do Next.js.
 - **Idioma e moeda**: pt-BR, BRL, sem emojis como ícones (use Lucide React).
 
