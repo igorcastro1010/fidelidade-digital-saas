@@ -59,7 +59,11 @@ export default function OperacaoPage() {
     redeemCode: string;
     status: string;
     customerName: string;
+    campaignName?: string;
+    expired?: boolean;
   } | null>(null);
+  const [redeemInput, setRedeemInput] = React.useState("");
+  const [lookupBusy, setLookupBusy] = React.useState(false);
   const [recentStamps, setRecentStamps] = React.useState<RecentStamp[]>([]);
   const [busyId, setBusyId] = React.useState<string | null>(null);
   const [reverseTarget, setReverseTarget] = React.useState<RecentStamp | null>(null);
@@ -148,6 +152,33 @@ export default function OperacaoPage() {
     }
   };
 
+  const handleLookupCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const code = redeemInput.trim().toUpperCase();
+    if (!code) return;
+    setLookupBusy(true);
+    try {
+      const res = await fetch(`/api/rewards/lookup?code=${encodeURIComponent(code)}`);
+      const json = await res.json();
+      if (!res.ok) {
+        toast.error(json.error || "Código inválido.");
+        setFoundReward(null);
+        return;
+      }
+      setFoundReward(json.reward);
+      setLastQrToken(null);
+      if (json.reward.status === "redeemed") {
+        toast.warning("Este prêmio já foi utilizado.");
+      } else if (json.reward.expired || json.reward.status === "expired") {
+        toast.warning("Este código expirou.");
+      } else {
+        toast.success("Recompensa localizada! Confira os dados antes de confirmar.");
+      }
+    } finally {
+      setLookupBusy(false);
+    }
+  };
+
   const handleRedeem = async (rewardId: string, useQr = false) => {
     setBusyId(rewardId);
     try {
@@ -218,6 +249,23 @@ export default function OperacaoPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               <QrScanner onScan={search} />
+
+              <form onSubmit={handleLookupCode} className="space-y-1.5 border-t border-border pt-4">
+                <Label htmlFor="op-redeem-code">Resgate manual por código (redeemCode)</Label>
+                <div className="flex gap-2">
+                  <Input
+                    id="op-redeem-code"
+                    placeholder="Ex.: JM-FREE-DEMO ou SL-..."
+                    value={redeemInput}
+                    onChange={(e) => setRedeemInput(e.target.value.toUpperCase())}
+                    className="font-mono uppercase"
+                  />
+                  <Button type="submit" variant="outline" disabled={lookupBusy}>
+                    Consultar
+                  </Button>
+                </div>
+              </form>
+
               <div className="space-y-1.5">
                 <Label htmlFor="op-note">Observação opcional do selo</Label>
                 <Input
@@ -244,17 +292,35 @@ export default function OperacaoPage() {
               <CardContent className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <p className="font-semibold text-foreground">{foundReward.title}</p>
-                  <Badge variant={foundReward.status === "available" ? "success" : "default"}>
-                    {foundReward.status === "available" ? "Disponível" : foundReward.status}
+                  {foundReward.campaignName && (
+                    <p className="text-xs text-muted-foreground">{foundReward.campaignName}</p>
+                  )}
+                  <Badge
+                    className="mt-1"
+                    variant={
+                      foundReward.status === "available"
+                        ? "success"
+                        : foundReward.status === "expired"
+                          ? "destructive"
+                          : "default"
+                    }
+                  >
+                    {foundReward.status === "available"
+                      ? "Disponível"
+                      : foundReward.status === "redeemed"
+                        ? "Já utilizado"
+                        : foundReward.status === "expired"
+                          ? "Expirado"
+                          : foundReward.status}
                   </Badge>
                 </div>
                 {foundReward.status === "available" && (
                   <Button
                     variant="accent"
                     disabled={busyId === foundReward.id}
-                    onClick={() => handleRedeem(foundReward.id, true)}
+                    onClick={() => handleRedeem(foundReward.id, Boolean(lastQrToken))}
                   >
-                    Validar resgate agora
+                    Confirmar resgate
                   </Button>
                 )}
               </CardContent>

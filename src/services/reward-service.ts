@@ -5,7 +5,80 @@ import { ensureDbReady } from "@/db";
 import { auditLogs, campaigns, customers, loyaltyCards, rewards, user } from "@/db/schema";
 import { AppError, type TenantContext } from "@/lib/auth-guard";
 import { verifyQrToken } from "@/lib/qr-token";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { assertTenantActive } from "./tenant-service";
+
+export async function lookupRewardByCode(ctx: TenantContext, rawCode: string) {
+  assertTenantActive(ctx.tenantStatus);
+  const rl = checkRateLimit(`reward-lookup:${ctx.tenantId}:${ctx.userId}`, 30, 60_000);
+  if (!rl.allowed) {
+    throw new AppError(
+      "Muitas tentativas em sequência. Aguarde 1 minuto antes de tentar novamente.",
+      429,
+      "RATE_LIMITED",
+    );
+  }
+
+  const code = rawCode.trim().toUpperCase();
+  if (code.length < 4) {
+    throw new AppError("Código de resgate inválido.", 400, "INVALID_CODE");
+  }
+
+  const db = await ensureDbReady();
+  const [found] = await db
+    .select({
+      id: rewards.id,
+      tenantId: rewards.tenantId,
+      title: rewards.title,
+      redeemCode: rewards.redeemCode,
+      status: rewards.status,
+      unlockedAt: rewards.unlockedAt,
+      redeemedAt: rewards.redeemedAt,
+      customerName: customers.displayName,
+      campaignName: campaigns.name,
+      campaignValidUntil: campaigns.validUntil,
+    })
+    .from(rewards)
+    .innerJoin(customers, eq(customers.id, rewards.customerId))
+    .innerJoin(campaigns, eq(campaigns.id, rewards.campaignId))
+    .where(eq(rewards.redeemCode, code))
+    .limit(1);
+
+  if (!found) {
+    throw new AppError("Código de recompensa não encontrado.", 404, "NOT_FOUND");
+  }
+  if (found.tenantId !== ctx.tenantId) {
+    await db.insert(auditLogs).values({
+      id: crypto.randomUUID(),
+      tenantId: ctx.tenantId,
+      actorUserId: ctx.userId,
+      action: "reward.cross_tenant_lookup_denied",
+      entityType: "reward",
+      entityId: found.id,
+      metadata: { code },
+    });
+    throw new AppError(
+      "Este código pertence a outro estabelecimento.",
+      403,
+      "TENANT_ISOLATION_DENIED",
+    );
+  }
+
+  const expired =
+    found.campaignValidUntil !== null && found.campaignValidUntil.getTime() < Date.now();
+
+  return {
+    id: found.id,
+    title: found.title,
+    redeemCode: found.redeemCode,
+    status: expired && found.status === "available" ? "expired" : found.status,
+    unlockedAt: found.unlockedAt,
+    redeemedAt: found.redeemedAt,
+    customerName: found.customerName,
+    campaignName: found.campaignName,
+    expired,
+  };
+}
 
 export const redeemRewardSchema = z.object({
   rewardId: z.string().min(1).optional(),
@@ -17,6 +90,14 @@ export const redeemRewardSchema = z.object({
 
 export async function redeemReward(ctx: TenantContext, rawInput: unknown) {
   assertTenantActive(ctx.tenantStatus);
+  const rl = checkRateLimit(`reward-redeem:${ctx.tenantId}:${ctx.userId}`, 30, 60_000);
+  if (!rl.allowed) {
+    throw new AppError(
+      "Muitas tentativas de resgate. Aguarde 1 minuto.",
+      429,
+      "RATE_LIMITED",
+    );
+  }
   const input = redeemRewardSchema.parse(rawInput);
   const db = await ensureDbReady();
 
@@ -75,6 +156,21 @@ export async function redeemReward(ctx: TenantContext, rawInput: unknown) {
 
     if (!target) {
       throw new AppError("Recompensa não encontrada neste estabelecimento.", 404, "NOT_FOUND");
+    }
+
+    // Valida expiração da campanha quando houver validade configurada
+    const [campCheck] = await tx
+      .select({ validUntil: campaigns.validUntil })
+      .from(campaigns)
+      .where(eq(campaigns.id, target.campaignId))
+      .limit(1);
+
+    if (campCheck?.validUntil && campCheck.validUntil.getTime() < Date.now()) {
+      throw new AppError(
+        "O prazo desta recompensa expirou conforme a validade da campanha.",
+        400,
+        "REWARD_EXPIRED",
+      );
     }
 
     // UPDATE condicional atômico: impede resgates duplicados mesmo em concorrência extrema
