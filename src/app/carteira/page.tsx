@@ -324,7 +324,7 @@ export default function CarteiraPage() {
                             ? "Disponível"
                             : rew.status === "redeemed"
                               ? "Resgatada"
-                              : "Cancelada"}
+                              : rew.status === "expired" ? "Expirada" : "Cancelada"}
                         </Badge>
                       </div>
                       <p className="text-xs text-muted-foreground">

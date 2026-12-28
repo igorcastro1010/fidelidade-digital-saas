@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { and, count, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, ne } from "drizzle-orm";
 import { ensureDbReady } from "@/db";
 import {
   campaigns,
@@ -13,7 +13,7 @@ import {
 } from "@/db/schema";
 import { AppError } from "@/lib/auth-guard";
 import { createQrToken } from "@/lib/qr-token";
-import { recordAuditLog } from "./audit-service";
+import { auditLogs, session, account, memberships, pushSubscriptions } from "@/db/schema";
 import { assertTenantActive } from "./tenant-service";
 
 export async function joinCampaignByCode(params: {
@@ -22,111 +22,111 @@ export async function joinCampaignByCode(params: {
   phone?: string;
   marketingConsent?: boolean;
 }) {
-  const db = await ensureDbReady();
-  const code = params.joinCode.trim().toUpperCase();
+  const connection = await ensureDbReady();
+  return connection.transaction(async (db) => {
+    const code = params.joinCode.trim().toUpperCase();
 
-  const [camp] = await db
-    .select()
-    .from(campaigns)
-    .where(and(eq(campaigns.joinCode, code), eq(campaigns.active, true)))
-    .limit(1);
+    const [camp] = await db
+      .select()
+      .from(campaigns)
+      .where(and(eq(campaigns.joinCode, code), eq(campaigns.active, true)))
+      .limit(1)
+      .for("update");
 
-  if (!camp) {
-    throw new AppError("Campanha não encontrada ou encerrada.", 404, "CAMPAIGN_NOT_FOUND");
-  }
-
-  const [tenant] = await db
-    .select()
-    .from(tenants)
-    .where(eq(tenants.id, camp.tenantId))
-    .limit(1);
-
-  if (!tenant) throw new AppError("Estabelecimento não encontrado.", 404, "NOT_FOUND");
-  assertTenantActive(tenant.status);
-
-  const [u] = await db.select().from(user).where(eq(user.id, params.userId)).limit(1);
-  if (!u) throw new AppError("Usuário não encontrado.", 404, "NOT_FOUND");
-
-  // Cria ou reutiliza customer para este tenant
-  let [cust] = await db
-    .select()
-    .from(customers)
-    .where(and(eq(customers.tenantId, tenant.id), eq(customers.userId, u.id)))
-    .limit(1);
-
-  if (!cust) {
-    // Verifica limite de clientes do plano
-    const [plan] = await db.select().from(plans).where(eq(plans.id, tenant.planId)).limit(1);
-    if (plan?.maxCustomers !== null && plan?.maxCustomers !== undefined) {
-      const [{ total }] = await db
-        .select({ total: count() })
-        .from(customers)
-        .where(eq(customers.tenantId, tenant.id));
-      if (Number(total) >= plan.maxCustomers) {
-        throw new AppError(
-          `Este estabelecimento atingiu o limite de clientes do plano atual.`,
-          403,
-          "PLAN_LIMIT_CUSTOMERS",
-        );
-      }
+    if (!camp) {
+      throw new AppError("Campanha não encontrada ou encerrada.", 404, "CAMPAIGN_NOT_FOUND");
     }
 
-    const custId = crypto.randomUUID();
-    const publicCode = `${tenant.slug.slice(0, 3).toUpperCase()}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
-    await db.insert(customers).values({
-      id: custId,
-      tenantId: tenant.id,
-      userId: u.id,
-      publicCode,
-      displayName: u.name,
-      email: u.email,
-      phone: params.phone ?? null,
-      marketingConsent: Boolean(params.marketingConsent),
-    });
-    [cust] = await db.select().from(customers).where(eq(customers.id, custId)).limit(1);
-  }
+    if (camp.validUntil && camp.validUntil.getTime() <= Date.now()) {
+      throw new AppError("Campanha expirada.", 400, "CAMPAIGN_EXPIRED");
+    }
+    const [tenant] = await db.select().from(tenants).where(eq(tenants.id, camp.tenantId)).limit(1);
 
-  // Busca último ciclo existente ou cria ciclo 1
-  const existingCards = await db
-    .select()
-    .from(loyaltyCards)
-    .where(and(eq(loyaltyCards.campaignId, camp.id), eq(loyaltyCards.customerId, cust.id)))
-    .orderBy(desc(loyaltyCards.cycleNumber));
+    if (!tenant) throw new AppError("Estabelecimento não encontrado.", 404, "NOT_FOUND");
+    assertTenantActive(tenant.status);
 
-  let card = existingCards[0];
-  if (!card) {
-    const cardId = crypto.randomUUID();
-    await db.insert(loyaltyCards).values({
-      id: cardId,
-      tenantId: tenant.id,
-      campaignId: camp.id,
-      customerId: cust.id,
-      cycleNumber: 1,
-      stampsCount: 0,
-      status: "active",
-    });
-    [card] = await db.select().from(loyaltyCards).where(eq(loyaltyCards.id, cardId)).limit(1);
+    const [u] = await db.select().from(user).where(eq(user.id, params.userId)).limit(1);
+    if (!u) throw new AppError("Usuário não encontrado.", 404, "NOT_FOUND");
 
-    await recordAuditLog({
-      tenantId: tenant.id,
-      actorUserId: u.id,
-      action: "card.joined",
-      entityType: "loyalty_card",
-      entityId: cardId,
-      metadata: { campaignId: camp.id, customerId: cust.id },
-    });
-  }
+    // Cria ou reutiliza customer para este tenant
+    let [cust] = await db
+      .select()
+      .from(customers)
+      .where(and(eq(customers.tenantId, tenant.id), eq(customers.userId, u.id)))
+      .limit(1);
 
-  return { card, customer: cust, campaign: camp, tenantSlug: tenant.slug };
+    if (!cust) {
+      // Verifica limite de clientes do plano
+      const [plan] = await db.select().from(plans).where(eq(plans.id, tenant.planId)).limit(1);
+      if (plan?.maxCustomers !== null && plan?.maxCustomers !== undefined) {
+        const [{ total }] = await db
+          .select({ total: count() })
+          .from(customers)
+          .where(eq(customers.tenantId, tenant.id));
+        if (Number(total) >= plan.maxCustomers) {
+          throw new AppError(
+            `Este estabelecimento atingiu o limite de clientes do plano atual.`,
+            403,
+            "PLAN_LIMIT_CUSTOMERS",
+          );
+        }
+      }
+
+      const custId = crypto.randomUUID();
+      const publicCode = `${tenant.slug.slice(0, 3).toUpperCase()}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+      await db.insert(customers).values({
+        id: custId,
+        tenantId: tenant.id,
+        userId: u.id,
+        publicCode,
+        displayName: u.name,
+        email: u.email,
+        phone: params.phone ?? null,
+        marketingConsent: Boolean(params.marketingConsent),
+      });
+      [cust] = await db.select().from(customers).where(eq(customers.id, custId)).limit(1);
+    }
+
+    // Busca último ciclo existente ou cria ciclo 1
+    const existingCards = await db
+      .select()
+      .from(loyaltyCards)
+      .where(and(eq(loyaltyCards.campaignId, camp.id), eq(loyaltyCards.customerId, cust.id)))
+      .orderBy(desc(loyaltyCards.cycleNumber));
+
+    let card = existingCards[0];
+    if (!card) {
+      const cardId = crypto.randomUUID();
+      await db.insert(loyaltyCards).values({
+        id: cardId,
+        tenantId: tenant.id,
+        campaignId: camp.id,
+        customerId: cust.id,
+        cycleNumber: 1,
+        stampsCount: 0,
+        status: "active",
+      });
+      [card] = await db.select().from(loyaltyCards).where(eq(loyaltyCards.id, cardId)).limit(1);
+
+      await db.insert(auditLogs).values({
+        id: crypto.randomUUID(),
+        tenantId: tenant.id,
+        actorUserId: u.id,
+        action: "card.joined",
+        entityType: "loyalty_card",
+        entityId: cardId,
+        metadata: { campaignId: camp.id, customerId: cust.id },
+      });
+    }
+
+    return { card, customer: cust, campaign: camp, tenantSlug: tenant.slug };
+  });
 }
 
 export async function getCustomerWallet(userId: string) {
   const db = await ensureDbReady();
 
-  const myCustomers = await db
-    .select()
-    .from(customers)
-    .where(eq(customers.userId, userId));
+  const myCustomers = await db.select().from(customers).where(eq(customers.userId, userId));
 
   if (myCustomers.length === 0) {
     return { cards: [], rewards: [], history: [], profile: null };
@@ -161,7 +161,7 @@ export async function getCustomerWallet(userId: string) {
     .innerJoin(customers, eq(customers.id, loyaltyCards.customerId))
     .innerJoin(campaigns, eq(campaigns.id, loyaltyCards.campaignId))
     .innerJoin(tenants, eq(tenants.id, loyaltyCards.tenantId))
-    .where(eq(customers.userId, userId))
+    .where(and(eq(customers.userId, userId), ne(loyaltyCards.status, "closed")))
     .orderBy(desc(loyaltyCards.updatedAt));
 
   // Gera token QR efêmero por cartão (vinculado ao tenant e customer)
@@ -187,6 +187,7 @@ export async function getCustomerWallet(userId: string) {
       title: rewards.title,
       redeemCode: rewards.redeemCode,
       status: rewards.status,
+      validUntil: campaigns.validUntil,
       unlockedAt: rewards.unlockedAt,
       redeemedAt: rewards.redeemedAt,
       customerId: rewards.customerId,
@@ -199,12 +200,17 @@ export async function getCustomerWallet(userId: string) {
     .orderBy(desc(rewards.unlockedAt));
 
   const rewardsWithQr = allRewards.map((r) => {
+    const status =
+      r.status === "available" && r.validUntil && r.validUntil.getTime() <= Date.now()
+        ? "expired"
+        : r.status;
     const qr =
-      r.status === "available"
+      status === "available"
         ? createQrToken({ kind: "reward_qr", tenantId: r.tenantId, subjectId: r.id })
         : null;
     return {
       ...r,
+      status,
       qrToken: qr?.token ?? null,
     };
   });
@@ -269,35 +275,53 @@ export async function exportCustomerData(userId: string) {
 }
 
 export async function deleteAndAnonymizeCustomerAccount(userId: string) {
-  const db = await ensureDbReady();
-  const anonSuffix = crypto.randomBytes(6).toString("hex");
-  const anonEmail = `anonimizado+${anonSuffix}@seloo.invalid`;
+  const connection = await ensureDbReady();
+  return connection.transaction(async (db) => {
+    const [linked] = await db
+      .select({ id: memberships.id })
+      .from(memberships)
+      .where(and(eq(memberships.userId, userId), eq(memberships.active, true)))
+      .limit(1);
+    const [profile] = await db.select({ role: user.role }).from(user).where(eq(user.id, userId));
+    if (linked || profile?.role !== "user")
+      throw new AppError(
+        "Transfira ou encerre seus vínculos administrativos antes da exclusão.",
+        409,
+        "ACTIVE_MEMBERSHIP",
+      );
+    await db.delete(session).where(eq(session.userId, userId));
+    await db.delete(account).where(eq(account.userId, userId));
+    await db.delete(pushSubscriptions).where(eq(pushSubscriptions.userId, userId));
+    const anonSuffix = crypto.randomBytes(6).toString("hex");
+    const anonEmail = `anonimizado+${anonSuffix}@seloo.invalid`;
 
-  await db
-    .update(customers)
-    .set({
-      displayName: "Cliente excluído (LGPD)",
-      email: anonEmail,
-      phone: null,
-      marketingConsent: false,
-    })
-    .where(eq(customers.userId, userId));
+    await db
+      .update(customers)
+      .set({
+        displayName: "Cliente excluído (LGPD)",
+        email: anonEmail,
+        phone: null,
+        marketingConsent: false,
+      })
+      .where(eq(customers.userId, userId));
 
-  await db
-    .update(user)
-    .set({
-      name: "Conta excluída",
-      email: anonEmail,
-      updatedAt: new Date(),
-    })
-    .where(eq(user.id, userId));
+    await db
+      .update(user)
+      .set({
+        name: "Conta excluída",
+        email: anonEmail,
+        updatedAt: new Date(),
+      })
+      .where(eq(user.id, userId));
 
-  await recordAuditLog({
-    actorUserId: userId,
-    action: "lgpd.account_anonymized",
-    entityType: "user",
-    entityId: userId,
+    await db.insert(auditLogs).values({
+      id: crypto.randomUUID(),
+      actorUserId: userId,
+      action: "lgpd.account_anonymized",
+      entityType: "user",
+      entityId: userId,
+    });
+
+    return { ok: true };
   });
-
-  return { ok: true };
 }
