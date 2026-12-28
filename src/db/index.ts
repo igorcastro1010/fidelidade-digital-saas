@@ -20,7 +20,13 @@ const globalForDb = globalThis as unknown as { __selooDbState?: GlobalDbState };
 const state: GlobalDbState = (globalForDb.__selooDbState ??= {});
 
 function getPgliteTarget(): string {
-  if (process.env.PGLITE_DATA_DIR) return process.env.PGLITE_DATA_DIR;
+  const custom = process.env.PGLITE_DATA_DIR?.trim();
+  if (custom) {
+    if (custom === "memory://" || custom.startsWith("idb://")) return custom;
+    const resolved = path.resolve(process.cwd(), custom);
+    fs.mkdirSync(resolved, { recursive: true });
+    return resolved;
+  }
   if (process.env.NODE_ENV === "test" || process.env.VITEST) return "memory://";
   const dir = path.resolve(process.cwd(), ".data", "pglite");
   fs.mkdirSync(dir, { recursive: true });
