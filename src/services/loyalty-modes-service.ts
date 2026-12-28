@@ -100,7 +100,7 @@ export async function recordWalletMovement(ctx: TenantContext, rawInput: unknown
     .where(eq(walletLedger.idempotencyKey, input.idempotencyKey))
     .limit(1);
   if (dup) {
-    if (dup.tenantId !== ctx.tenantId) {
+    if (dup.tenantId !== ctx.tenantId || dup.customerId !== input.customerId || dup.kind !== `${input.modality}_${input.operation}`) {
       throw new AppError("Chave de idempotência inválida.", 409, "CONFLICT");
     }
     const [acc] = await db

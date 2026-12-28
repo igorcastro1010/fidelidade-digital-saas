@@ -54,8 +54,7 @@ export async function lookupRewardByCode(ctx: TenantContext, rawCode: string) {
       actorUserId: ctx.userId,
       action: "reward.cross_tenant_lookup_denied",
       entityType: "reward",
-      entityId: found.id,
-      metadata: { code },
+      metadata: { denied: true },
     });
     throw new AppError(
       "Este código pertence a outro estabelecimento.",
@@ -109,7 +108,7 @@ export async function redeemReward(ctx: TenantContext, rawInput: unknown) {
     .limit(1);
 
   if (dup) {
-    if (dup.tenantId !== ctx.tenantId) {
+    if (dup.tenantId !== ctx.tenantId || (input.rewardId && dup.id !== input.rewardId) || (input.redeemCode && input.redeemCode.trim().toUpperCase() !== dup.redeemCode)) {
       throw new AppError("Chave de idempotência inválida.", 409, "CONFLICT");
     }
     return { reward: dup, nextCard: null, duplicate: true };

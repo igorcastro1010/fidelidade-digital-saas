@@ -1,4 +1,4 @@
-import { and, desc, eq, ilike, or } from "drizzle-orm";
+import { and, desc, eq, ilike, or, inArray, ne } from "drizzle-orm";
 import { ensureDbReady } from "@/db";
 import { campaigns, customers, loyaltyCards, rewards } from "@/db/schema";
 import { jsonError, requireTenantAccess } from "@/lib/auth-guard";
@@ -10,7 +10,7 @@ export async function GET(req: Request) {
     const db = await ensureDbReady();
     const url = new URL(req.url);
     const q = (url.searchParams.get("q") || "").trim();
-    const qrToken = (url.searchParams.get("qrToken") || "").trim();
+    const qrToken = req.headers.get("x-seloo-qr")?.trim() ?? "";
 
     let targetCustomerId: string | null = null;
     let targetRewardId: string | null = null;
@@ -78,6 +78,8 @@ export async function GET(req: Request) {
       .orderBy(desc(customers.createdAt))
       .limit(50);
 
+    const ids = custList.map((c) => c.id);
+    if (!ids.length) return Response.json({ kind: "customers", customers: [] });
     const cards = await db
       .select({
         cardId: loyaltyCards.id,
@@ -92,7 +94,13 @@ export async function GET(req: Request) {
       })
       .from(loyaltyCards)
       .innerJoin(campaigns, eq(campaigns.id, loyaltyCards.campaignId))
-      .where(eq(loyaltyCards.tenantId, ctx.tenantId));
+      .where(
+        and(
+          eq(loyaltyCards.tenantId, ctx.tenantId),
+          inArray(loyaltyCards.customerId, ids),
+          ne(loyaltyCards.status, "closed"),
+        ),
+      );
 
     const availRewards = await db
       .select({
@@ -103,7 +111,13 @@ export async function GET(req: Request) {
         status: rewards.status,
       })
       .from(rewards)
-      .where(and(eq(rewards.tenantId, ctx.tenantId), eq(rewards.status, "available")));
+      .where(
+        and(
+          eq(rewards.tenantId, ctx.tenantId),
+          eq(rewards.status, "available"),
+          inArray(rewards.customerId, ids),
+        ),
+      );
 
     const enriched = custList.map((c) => ({
       ...c,

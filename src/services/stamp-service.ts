@@ -38,16 +38,6 @@ export const reverseStampSchema = z.object({
     .max(240),
 });
 
-function startOfDayUtcForTimezone(date: Date): Date {
-  // Simplificação conservadora de janela de 24h corridas ou início do dia UTC-3 (America/Fortaleza)
-  const copy = new Date(date.getTime());
-  copy.setUTCHours(3, 0, 0, 0);
-  if (copy.getTime() > date.getTime()) {
-    copy.setUTCDate(copy.getUTCDate() - 1);
-  }
-  return copy;
-}
-
 export async function issueStamp(ctx: TenantContext, rawInput: unknown) {
   assertTenantActive(ctx.tenantStatus);
   const input = issueStampSchema.parse(rawInput);
@@ -207,7 +197,7 @@ export async function issueStamp(ctx: TenantContext, rawInput: unknown) {
       .select()
       .from(campaigns)
       .where(and(eq(campaigns.id, cardRow.campaignId), eq(campaigns.tenantId, ctx.tenantId)))
-      .limit(1);
+      .limit(1).for("share");
 
     if (!camp || !camp.active) {
       throw new AppError("Campanha inativa ou encerrada.", 400, "CAMPAIGN_INACTIVE");
@@ -226,7 +216,7 @@ export async function issueStamp(ctx: TenantContext, rawInput: unknown) {
     }
 
     // Limite diário de selos
-    const dayStart = startOfDayUtcForTimezone(new Date());
+    const dayStart = sql`date_trunc('day', now(), ${ctx.tenantTimezone}::text)`;
     const [{ todayCount }] = await tx
       .select({ todayCount: count() })
       .from(stamps)
