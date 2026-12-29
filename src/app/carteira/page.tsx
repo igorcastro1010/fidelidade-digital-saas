@@ -244,12 +244,7 @@ export default function CarteiraPage() {
                   <p className="text-sm text-muted-foreground">
                     Você ainda não participa de nenhum cartão.
                   </p>
-                  <Link
-                    href="/c/jack-motos"
-                    className="inline-flex h-10 items-center rounded-xl bg-accent px-4 text-sm font-medium text-accent-foreground"
-                  >
-                    Ver campanha piloto Jack Motos
-                  </Link>
+                  <p className="text-sm">Use o código de adesão do estabelecimento acima.</p>
                 </CardContent>
               </Card>
             ) : (
