@@ -1,12 +1,17 @@
 import "dotenv/config";
-import { ensureDbReady } from "./index";
+import { administrativePool } from "./operator";
+import { drizzle } from "drizzle-orm/node-postgres";
 import { plans } from "./schema";
 import { DEFAULT_PLANS, runSeed } from "./seed-data";
 
 async function main() {
   if (process.argv.includes("--plans-only")) {
-    const db = await ensureDbReady();
-    await db.insert(plans).values(DEFAULT_PLANS).onConflictDoNothing();
+    const pool = administrativePool();
+    try {
+      await drizzle(pool).insert(plans).values(DEFAULT_PLANS).onConflictDoNothing();
+    } finally {
+      await pool.end();
+    }
   } else {
     await runSeed();
   }
