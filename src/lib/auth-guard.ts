@@ -1,3 +1,4 @@
+import { DatabaseUnavailable } from "@/db/connection";
 import { localDemo } from "@/lib/demo";
 import { ZodError } from "zod";
 import { cookies, headers } from "next/headers";
@@ -251,6 +252,9 @@ export async function listUserTenants(userId: string) {
 }
 
 export function jsonError(err: unknown): Response {
+  if (err instanceof DatabaseUnavailable) {
+    return Response.json({ error: err.message, code: "UNAVAILABLE" }, { status: 503 });
+  }
   if (err instanceof AppError) {
     return Response.json({ error: err.message, code: err.code }, { status: err.status });
   }

@@ -1,3 +1,4 @@
+import { DatabaseUnavailable } from "@/db/connection";
 import { localDemo } from "@/lib/demo";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
@@ -20,13 +21,24 @@ function createAuthInstance() {
     process.env.BETTER_AUTH_SECRET?.trim() ||
     "seloo-dev-only-secret-change-this-in-production-32chars";
 
-  const production = process.env.NODE_ENV === "production" && !localDemo();
-  if (production && (!baseURL.startsWith("https://") ||
+  const production = Boolean(process.env.VERCEL) || (process.env.NODE_ENV === "production" && !localDemo());
+  const qr = process.env.QR_TOKEN_SECRET?.trim() ?? "";
+  if (production && (!URL.canParse(baseURL) || !baseURL.startsWith("https://") ||
+    new URL(baseURL).origin !== baseURL || process.env.BETTER_AUTH_URL !== baseURL ||
+    process.env.NEXT_PUBLIC_APP_URL !== baseURL || qr.length < 32 || qr === secret ||
     (process.env.BETTER_AUTH_SECRET?.trim().length ?? 0) < 32)) {
-    throw new Error("Configure HTTPS e segredo de autenticação para produção.");
+    throw new DatabaseUnavailable();
   }
   return betterAuth({
+    logger: { disabled: production },
     databaseHooks: {
+      user: {
+        create: {
+          async before(user) {
+            if (!localDemo() && /\.demo$/i.test(user.email)) return false;
+          },
+        },
+      },
       session: {
         create: {
           async before(session) {
@@ -84,7 +96,7 @@ function createAuthInstance() {
       },
     },
     advanced: {
-      useSecureCookies: baseURL.startsWith("https://") && process.env.NODE_ENV === "production",
+      useSecureCookies: production,
     },
     plugins: [nextCookies()],
   });
