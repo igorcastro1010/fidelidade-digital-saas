@@ -69,6 +69,11 @@ export function getDbDriver(): "pg" | "pglite" {
   return state.driver!;
 }
 
+export function postgresPool(): Pool {
+  if (!state.pool) throw new DatabaseUnavailable();
+  return state.pool;
+}
+
 export async function runRawSql(sqlText: string): Promise<void> {
   getDb();
   if (state.driver === "pg" && state.pool) {
