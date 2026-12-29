@@ -2,6 +2,7 @@
   "name": "fidelidade-digital-saas",
   "version": "1.3.6",
   "private": true,
+  "engines": { "node": "24.x" },
   "scripts": {
     "demo:local": "node scripts/demo.mjs",
     "dev:low": "node scripts/low.mjs dev",
