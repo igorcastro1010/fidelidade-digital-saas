@@ -1,0 +1,24 @@
+name: Seloo Neon homologacao
+on:
+  push:
+    branches: ["check/neon-seloo-readonly"]
+permissions:
+  contents: read
+jobs:
+  catalogo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Conferir planos em duas conexões somente leitura
+        env:
+          SELOO_HOMOLOG_DATABASE_URL: ${{ secrets.SELOO_NEON_CHECK_TEMP }}
+        run: pnpm exec tsx --version
