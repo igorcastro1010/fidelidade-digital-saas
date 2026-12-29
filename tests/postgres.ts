@@ -1,3 +1,4 @@
+import { readCatalog } from "../scripts/check-homologation";
 import assert from "node:assert/strict";
 import { ensureDbReady, resetTestDb, runRawSql } from "@/db";
 import { migrateSchema } from "@/db/migrate-sql";
@@ -44,6 +45,11 @@ async function verify() {
   const cards = await db.select().from(loyaltyCards);
   assert.equal(cards.length, 2);
   assert.equal(cards.filter((c) => c.status === "active" && c.cycleNumber === 2).length, 1);
+  const catalog = await readCatalog("seloo_ci");
+  assert(catalog.includes("plan"));
+  await resetTestDb();
+  assert.deepEqual(await readCatalog("seloo_ci"), catalog);
+  await assert.rejects(readCatalog("outro_banco"), assert.AssertionError);
 }
 verify()
   .catch((error) => {
