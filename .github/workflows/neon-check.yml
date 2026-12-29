@@ -21,4 +21,4 @@ jobs:
       - name: Conferir planos em duas conexões somente leitura
         env:
           SELOO_HOMOLOG_DATABASE_URL: ${{ secrets.SELOO_NEON_CHECK_TEMP }}
-        run: pnpm exec tsx --version
+        run: pnpm db:check:neon
