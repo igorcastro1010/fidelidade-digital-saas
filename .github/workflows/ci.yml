@@ -58,6 +58,7 @@ jobs:
 
       - name: PostgreSQL concurrency and migrations
         env:
+          SELOO_DEMO: "0"
           PG_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
         run: pnpm exec tsx tests/postgres.ts
 
