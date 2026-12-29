@@ -1,4 +1,5 @@
 import { readCatalog } from "../scripts/check-homologation";
+import { sql } from "drizzle-orm";
 import assert from "node:assert/strict";
 import { ensureDbReady, resetTestDb, runRawSql } from "@/db";
 import { migrateSchema } from "@/db/migrate-sql";
@@ -13,6 +14,9 @@ async function verify() {
   assert(GITHUB_RUN_ID && /^\d+$/.test(GITHUB_RUN_ID));
   process.env.DATABASE_URL = `postgres://postgres:${GITHUB_RUN_ID}@127.0.0.1:${PG_TEST_PORT}/seloo_ci`;
   const db = await ensureDbReady();
+  const initial = await db.execute(sql`select to_regclass('public.plans') as relation`);
+  assert.equal(initial.rows[0].relation, null);
+  await migrateSchema();
   await migrateSchema();
   await runRawSql(`
     INSERT INTO "user" (id,name,email) VALUES ('a','A','a@example.test'), ('b','B','b@example.test');

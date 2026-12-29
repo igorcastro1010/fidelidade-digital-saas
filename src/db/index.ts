@@ -84,6 +84,7 @@ export async function runRawSql(sqlText: string): Promise<void> {
 
 export async function ensureDbReady(): Promise<AppDb> {
   const db = getDb();
+  if (state.driver === "pg") return db;
   if (!state.initPromise) {
     state.initPromise = (async () => {
       const { migrateSchema } = await import("./migrate-sql");
