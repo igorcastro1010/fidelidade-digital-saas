@@ -1,8 +1,10 @@
-# Seloo V1.3.6 • Demonstração
+# Estado atual • homologação pessoal
 
-Branch `audit/seloo-v1.3` a partir de v1.2.5. Código `1b987ad` aprovado na [CI](https://github.com/igorcastro1010/fidelidade-digital-saas/actions/runs/52357517062). Lint, typecheck, 18 testes Vitest, PostgreSQL 16, build e seis E2E. Matriz de 304 combinações em Chromium.
+[PR 3](https://github.com/igorcastro1010/fidelidade-digital-saas/pull/3) · [Seloo](https://seloo-homologacao.vercel.app) · [Operação](DEPLOY.md)
 
-Sem produção, cobrança ou piloto iniciado. Consulte [auditoria](AUDITORIA_V1.3.md), [integrações](INTEGRACOES.md) e [critérios de liberação](PRONTIDAO_PRODUCAO.md).
+A série HML seloo141a manteve cartão, selo e histórico entre dois deployments na Vercel e reconexões ao Neon. Sem contas da demo. Não recriar banco, papel ou dados. A base temporária da V1.3.6 permanece independente. Acesso de Super Administrador depende de verificação externa do titular. Preservar uso pessoal, sem piloto, disparos, pagamentos ou dados reais. Ver [pendências](PRONTIDAO_PRODUCAO.md).
+
+## Histórico anterior • V1.3.6
 
 ## Arquivo histórico de V1.2.5 (superado)
 

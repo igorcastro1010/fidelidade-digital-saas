@@ -1,8 +1,10 @@
-# Continuidade • V1.3.6
+# Continuidade • homologação pessoal
 
-A referência mais recente é a branch `audit/seloo-v1.3`. Não confundir o estado da main com a versão auditada. Use Node 24 e pnpm do projeto. Para o ensaio, execute `pnpm build:low` e `pnpm demo:local`. Não abrir dois processos sobre a mesma base. O banco normal ficou separado da demo.
+[PR 3](https://github.com/igorcastro1010/fidelidade-digital-saas/pull/3) · [Seloo](https://seloo-homologacao.vercel.app) · [Operação](DEPLOY.md)
 
-Leia [auditoria](AUDITORIA_V1.3.md) e [piloto](PILOTO_JACK_MOTOS.md). Próximo passo condicionado a autorização é a homologação em ambiente separado. Não usar clientes reais, credenciais públicas de demonstração, disparos ou pagamentos. Validar backup, revisão jurídica, e-mail e aparelhos físicos. A publicação exige decisão própria.
+A série HML seloo141a manteve cartão, selo e histórico entre dois deployments na Vercel e reconexões ao Neon. Sem contas da demo. Não recriar banco, papel ou dados. A base temporária da V1.3.6 permanece independente. Acesso de Super Administrador depende de verificação externa do titular. Preservar uso pessoal, sem piloto, disparos, pagamentos ou dados reais. Ver [pendências](PRONTIDAO_PRODUCAO.md).
+
+## Histórico anterior • V1.3.6
 
 ## Arquivo histórico de V1.2.5 (superado)
 
