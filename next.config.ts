@@ -32,6 +32,10 @@ const nextConfig: NextConfig = {
           { key: "X-DNS-Prefetch-Control", value: "on" },
         ],
       },
+      ...["api", "admin", "painel", "carteira", "onboarding", "convite", "c", "redefinir-senha"].map((route) => ({
+        source: `/${route}/:path*`,
+        headers: [{ key: "Cache-Control", value: "private, no-store, max-age=0" }],
+      })),
       {
         source: "/sw.js",
         headers: [

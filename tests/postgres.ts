@@ -1,6 +1,8 @@
+import { provisionFirstAdmin } from "../scripts/provision-admin";
 import { readCatalog } from "../scripts/check-homologation";
+import { sql } from "drizzle-orm";
 import assert from "node:assert/strict";
-import { ensureDbReady, resetTestDb, runRawSql } from "@/db";
+import { postgresPool, ensureDbReady, resetTestDb, runRawSql } from "@/db";
 import { migrateSchema } from "@/db/migrate-sql";
 import { rewards, stamps, loyaltyCards } from "@/db/schema";
 import { resolveTenantContext } from "@/lib/auth-guard";
@@ -13,6 +15,9 @@ async function verify() {
   assert(GITHUB_RUN_ID && /^\d+$/.test(GITHUB_RUN_ID));
   process.env.DATABASE_URL = `postgres://postgres:${GITHUB_RUN_ID}@127.0.0.1:${PG_TEST_PORT}/seloo_ci`;
   const db = await ensureDbReady();
+  const initial = await db.execute(sql`select to_regclass('public.plans') as relation`);
+  assert.equal(initial.rows[0].relation, null);
+  await migrateSchema();
   await migrateSchema();
   await runRawSql(`
     INSERT INTO "user" (id,name,email) VALUES ('a','A','a@example.test'), ('b','B','b@example.test');
@@ -45,6 +50,13 @@ async function verify() {
   const cards = await db.select().from(loyaltyCards);
   assert.equal(cards.length, 2);
   assert.equal(cards.filter((c) => c.status === "active" && c.cycleNumber === 2).length, 1);
+  const pool = postgresPool();
+  const promote = () => provisionFirstAdmin(pool, "a", "operator@example.org");
+  await runRawSql(`UPDATE "user" SET email='operator@example.org' WHERE id='a'`);
+  await assert.rejects(promote());
+  await runRawSql(`UPDATE "user" SET email_verified=true WHERE id='a'`);
+  const promotions = await Promise.allSettled([promote(), promote()]);
+  assert.equal(promotions.filter(result => result.status === "fulfilled").length, 1);
   const catalog = await readCatalog("seloo_ci");
   assert(catalog.includes("plan"));
   await resetTestDb();

@@ -58,6 +58,7 @@ jobs:
 
       - name: PostgreSQL concurrency and migrations
         env:
+          SELOO_DEMO: "0"
           PG_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
         run: pnpm exec tsx tests/postgres.ts
 
@@ -66,11 +67,6 @@ jobs:
 
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium
-
-      - name: Prepare database for E2E
-        run: |
-          pnpm db:migrate
-          pnpm db:seed
 
       - name: E2E Tests
         run: pnpm test:e2e

@@ -1,12 +1,15 @@
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 
+import { mkdirSync, mkdtempSync } from "node:fs";
+const disposable = process.argv.includes("--disposable");
+if (disposable) mkdirSync(".data", { recursive: true });
 const origin = "http://127.0.0.1:3000";
 const env = {
   ...process.env,
   DATABASE_URL: "",
   SELOO_DEMO: "1",
-  PGLITE_DATA_DIR: ".data/seloo-demo",
+  PGLITE_DATA_DIR: disposable ? mkdtempSync(".data/seloo-e2e-") : ".data/seloo-demo",
   BETTER_AUTH_URL: origin,
   NEXT_PUBLIC_APP_URL: origin,
   BETTER_AUTH_SECRET: randomBytes(32).toString("hex"),

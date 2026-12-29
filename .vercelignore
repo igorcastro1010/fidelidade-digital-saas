@@ -1,0 +1,11 @@
+.data
+.env*
+.agents
+.codex
+.knowledge.local.json
+graphify-out
+playwright-report
+test-results
+*.dpapi
+*.dump
+*.backup

@@ -34,7 +34,8 @@ Plataforma SaaS multiempresa de fidelização digital (cartões de selos, QR Cod
 - **Multi-tenant**: nunca confie em `tenantId`, `role` ou `cardId` vindos do cliente sem revalidar sessão + `membership` no servidor (`src/lib/auth-guard.ts`).
 - **Antifraude**: cliente nunca carimba o próprio cartão. Selos e resgates usam transações atômicas + `idempotencyKey` + `auditLogs`.
 - **QR Code**: sempre tokens efêmeros assinados (HMAC-SHA256) sem expor IDs internos.
-- **Banco Dual-Driver**: `DATABASE_URL` definido → PostgreSQL (`pg` / Neon). Ausente → PGlite local (`.data/pglite` ou `memory://` em testes).
+- **Banco** — PGlite somente em desenvolvimento, demo isolada e testes. PostgreSQL online exige pool TLS e usuário seloo_app. Nunca aplicar DDL na inicialização de funções.
+- **Ambientes** — seloo é homologação pessoal. Preservar seloo-v136-demo. Nunca fornecer DATABASE_URL aos previews. Ler docs/DEPLOY.md antes de operar o Neon ou a Vercel.
 - **Integrações opcionais**: Resend (fallback: `local_outbox_emails`), Cloudflare R2 (fallback: upload validado/data URL), Mercado Pago Sandbox (fallback: sandbox simulado), Web Push VAPID (fallback: `push_notifications_log` local). Nunca faça cobranças ou envios reais em testes.
 - **Modalidades**: **Selos** é padrão. **Pontos** e **Cashback interno** ficam atrás de feature flags desativadas por padrão (`tenants.enable_points`, `tenants.enable_cashback`).
 - **Next.js 16**: use `src/proxy.ts` em vez de `middleware.ts`. Consulte `node_modules/next/dist/docs/` ao usar APIs do Next.js.
@@ -50,7 +51,7 @@ Plataforma SaaS multiempresa de fidelização digital (cartões de selos, QR Cod
 - `pnpm db:plans` — inserir planos ausentes sem usuários fictícios
 - `pnpm build:low` e `pnpm demo:local` — ensaio local em loopback, PGlite separado. Nunca ligar a demonstração a banco externo.
 - `pnpm verify:low` seguido de `pnpm test:e2e` — porta 3000 livre e sem outro processo na base. Manter o PostgreSQL descartável da CI.
-- V1.3.6 — consultar docs/AUDITORIA_V1.3.md e docs/PRONTIDAO_PRODUCAO.md. Preservar direitos adquiridos e consentimento explícito. Sem implantação ou envios automáticos.
+- V1.3.6 — consultar docs/AUDITORIA_V1.3.md e docs/PRONTIDAO_PRODUCAO.md. Preservar direitos adquiridos e consentimento explícito. O projeto pessoal acompanha main quando integrado. Nunca autorizar uso comercial, pagamentos ou disparos por esse vínculo.
 - `pnpm knowledge:init` / `update` / `status` / `sync` — integração local Graphify + Obsidian
 
 ## Segurança & Git

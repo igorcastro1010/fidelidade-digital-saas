@@ -125,7 +125,7 @@ export default function HomePage() {
           <div className="min-w-0 space-y-6 lg:col-span-6">
             <Badge variant="accent">
               <Sparkles className="h-3 w-3" />
-              Feito para negócios locais no Brasil
+              Teste • Use dados fictícios
             </Badge>
             <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-5xl">
               Fidelidade digital que faz o cliente voltar.
@@ -202,8 +202,7 @@ export default function HomePage() {
               Planos simples em reais
             </h2>
             <p className="text-sm text-muted-foreground">
-              Comece grátis. Valores configuráveis no painel administrativo e pagamentos integrados
-              em sandbox até liberação comercial.
+              Valores ilustrativos para testes. Nenhuma cobrança ou contratação está ativa.
             </p>
           </div>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -257,9 +256,6 @@ export default function HomePage() {
           <div className="flex flex-wrap gap-4">
             <Link href="/demo" className="hover:text-foreground">
               Simulador
-            </Link>
-            <Link href="/c/jack-motos" className="hover:text-foreground">
-              Piloto Jack Motos
             </Link>
             <Link href="/privacidade" className="hover:text-foreground">
               Privacidade

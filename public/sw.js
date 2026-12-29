@@ -1,18 +1,5 @@
-const CACHE_NAME = "seloo-static-v1";
+const CACHE_NAME = "seloo-static-v2";
 const STATIC_ASSETS = ["/offline", "/icons/icon-192.png", "/icons/icon-512.png"];
-
-// Rotas sensíveis que NUNCA podem ser servidas ou enfileiradas a partir do cache offline
-const SENSITIVE_API_PREFIXES = [
-  "/api/stamps",
-  "/api/rewards",
-  "/api/auth",
-  "/api/billing",
-  "/api/webhooks",
-  "/api/admin",
-  "/api/staff",
-  "/api/customer",
-  "/api/wallet",
-];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -43,9 +30,9 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   if (url.origin !== self.location.origin) return;
 
-  if (SENSITIVE_API_PREFIXES.some((prefix) => url.pathname.startsWith(prefix))) {
+  if (url.pathname.startsWith("/api/")) {
     event.respondWith(
-      fetch(request).catch(
+      fetch(request, { cache: "no-store" }).catch(
         () =>
           new Response(
             JSON.stringify({
@@ -61,7 +48,7 @@ self.addEventListener("fetch", (event) => {
 
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request).catch(() => caches.match("/offline").then((r) => r || Response.error())),
+      fetch(request, { cache: "no-store" }).catch(() => caches.match("/offline").then((r) => r || Response.error())),
     );
     return;
   }

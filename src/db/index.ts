@@ -1,3 +1,5 @@
+import { isolatedDemo } from "../lib/demo";
+import { connectionOptions, DatabaseUnavailable } from "./connection";
 import fs from "node:fs";
 import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
@@ -37,15 +39,17 @@ function getPgliteTarget(): string {
 export function getDb(): AppDb {
   if (state.db) return state.db;
 
-  const databaseUrl = process.env.VITEST ? undefined : process.env.DATABASE_URL?.trim();
+  const hosted = Boolean(process.env.VERCEL);
+  const persistent = hosted || (process.env.NODE_ENV === "production" && !isolatedDemo(process.env));
+  const databaseUrl = !persistent && process.env.VITEST ? undefined : process.env.DATABASE_URL?.trim();
+  if (persistent && (!databaseUrl || process.env.SELOO_DEMO !== "0" ||
+      process.env.SELOO_PUSH_SEND !== "0" || process.env.PGLITE_DATA_DIR ||
+      process.env.SELOO_MIGRATION_DATABASE_URL || process.env.SELOO_HOMOLOG_DATABASE_URL ||
+      (hosted && process.env.VERCEL_ENV !== "production"))) throw new DatabaseUnavailable();
   if (databaseUrl) {
-    const pool = new Pool({
-      connectionString: databaseUrl,
-      max: 10,
-      ssl: databaseUrl.includes("localhost") || databaseUrl.includes("127.0.0.1")
-        ? false
-        : { rejectUnauthorized: true },
-    });
+    if (process.env.SELOO_DEMO === "1") throw new DatabaseUnavailable();
+    const pool = new Pool(connectionOptions(databaseUrl, persistent ? "runtime" : "local"));
+    pool.on("error", () => console.error("Conexão inativa encerrada pelo PostgreSQL."));
     state.pool = pool;
     state.driver = "pg";
     state.db = drizzlePg(pool, { schema });
@@ -65,6 +69,11 @@ export function getDbDriver(): "pg" | "pglite" {
   return state.driver!;
 }
 
+export function postgresPool(): Pool {
+  if (!state.pool) throw new DatabaseUnavailable();
+  return state.pool;
+}
+
 export async function runRawSql(sqlText: string): Promise<void> {
   getDb();
   if (state.driver === "pg" && state.pool) {
@@ -80,6 +89,7 @@ export async function runRawSql(sqlText: string): Promise<void> {
 
 export async function ensureDbReady(): Promise<AppDb> {
   const db = getDb();
+  if (state.driver === "pg") return db;
   if (!state.initPromise) {
     state.initPromise = (async () => {
       const { migrateSchema } = await import("./migrate-sql");

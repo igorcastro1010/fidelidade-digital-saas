@@ -30,3 +30,6 @@ pnpm-lock.yaml
 *.tsbuildinfo
 next-env.d.ts
 public/icons/
+
+.vercel/
+*.dpapi

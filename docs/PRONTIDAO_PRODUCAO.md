@@ -1,13 +1,17 @@
 # Critérios de liberação
 
-**Demonstração.** A versão permite ensaio com dados fictícios. Não autoriza uso com clientes.
+**Homologação pessoal.** Acesso HTTPS em projeto isolado com dados sintéticos. Sem autorização para piloto comercial.
+
+- [x] Validar credenciais separadas, HTTPS, cookies Secure e HttpOnly, persistência e isolamento entre empresas após redeploy. Ver [evidências](DEPLOY.md).
+- [x] Exercitar Chromium, manifesto, instalação do service worker, cache restrito, recarga da carteira e QR assinado via API.
+- [ ] Android Chrome e iPhone Safari em aparelho físico. Adicionar à tela inicial, abrir em modo independente, testar câmera e permissões, alternar rede, atualizar versão, reabrir sessão e validar logout sem conteúdo privado offline.
 
 ## Para piloto controlado
 
 - [x] Exercitar perfis, transações, QR, histórico, recuperação local e build.
 - [x] Repetir migração em PostgreSQL descartável e testar concorrência.
 - [ ] Confirmar responsáveis, oferta, direitos adquiridos, data e critérios de encerramento. Obter logo oficial ou aprovar identificação textual.
-- [ ] Preparar ambiente HTTPS e PostgreSQL dedicado sem contas de demo. Definir segredos exclusivos, origens, cookies e rotação. Revisar os scripts antes de rodar `pnpm db:migrate` e `pnpm db:plans`. Nunca executar o seed de demonstração nessa base.
+- [x] Preparar ambiente HTTPS e PostgreSQL dedicado sem contas de demo. Definir segredos exclusivos, origens, cookies e rotação. Revisar os scripts antes de rodar `pnpm db:migrate` e `pnpm db:plans`. Nunca executar o seed de demonstração nessa base.
 - [ ] Validar backup e restauração cronometrada em outra base. Testar migração da versão anterior, criação do proprietário e revogação de funcionário.
 - [ ] Confirmar posse de e-mail, domínio remetente e recuperação de senha com contas internas. Verificar retenção de logs.
 - [ ] Revisar termos, privacidade, retenção e exclusão com responsável jurídico. Definir suporte e resposta a incidentes.
