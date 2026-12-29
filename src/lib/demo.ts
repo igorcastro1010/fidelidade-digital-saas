@@ -8,7 +8,7 @@ export function isolatedDemo(env: Record<string, string | undefined>) {
     !env.VERCEL &&
     env.SELOO_DEMO === "1" &&
     !env.DATABASE_URL?.trim() &&
-    env.PGLITE_DATA_DIR === ".data/seloo-demo" &&
+    /^\.data\/seloo-(demo|e2e-[a-zA-Z0-9]{6})$/.test(env.PGLITE_DATA_DIR ?? "") &&
     /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(env.BETTER_AUTH_URL ?? "")
   );
 }
