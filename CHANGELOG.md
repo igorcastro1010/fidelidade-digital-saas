@@ -4,6 +4,8 @@ Todas as mudanças relevantes deste projeto são documentadas aqui, seguindo [Co
 
 ## [Unreleased]
 
+Homologação pessoal Vercel e Neon com privilégios separados, migração controlada, provisionamento administrativo, proteção de cache e teste de persistência entre deployments. Ver [guia](docs/DEPLOY.md).
+
 ## [1.3.6] - 2026-12-28
 
 Ensaio isolado Jack Motos, privacidade e guia de 30 dias. Ver [auditoria](docs/AUDITORIA_V1.3.md).
