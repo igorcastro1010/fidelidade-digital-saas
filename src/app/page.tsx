@@ -125,7 +125,7 @@ export default function HomePage() {
           <div className="min-w-0 space-y-6 lg:col-span-6">
             <Badge variant="accent">
               <Sparkles className="h-3 w-3" />
-              Ambiente de teste pessoal • Use dados fictícios
+              Teste • Use dados fictícios
             </Badge>
             <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-5xl">
               Fidelidade digital que faz o cliente voltar.
