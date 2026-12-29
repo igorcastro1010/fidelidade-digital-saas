@@ -112,7 +112,7 @@ export function DemoPlayground({ allowLogin = false }: { allowLogin?: boolean })
     try {
       const res = await authClient.signIn.email({
         email,
-        password: process.env.NEXT_PUBLIC_DEMO_PASSWORD || "SelooDemo@2026",
+        password: "SelooDemo@2026",
       });
       if (res.error) {
         toast.error(
