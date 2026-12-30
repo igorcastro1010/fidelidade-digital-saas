@@ -125,9 +125,9 @@ export function LoyaltyCard({
             <p className="wrap-anywhere text-[11px] font-medium tracking-wider text-white/70 uppercase">
               {tenantName}
             </p>
-            <h3 className="wrap-anywhere text-base font-semibold tracking-tight text-white">
+            <h2 className="wrap-anywhere text-base font-semibold tracking-tight text-white">
               {campaignName}
-            </h3>
+            </h2>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
@@ -137,7 +137,7 @@ export function LoyaltyCard({
               onClick={handleShare}
               aria-label="Compartilhar cartão"
               title="Compartilhar link público da campanha"
-              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white/85 transition-colors hover:bg-white/20"
+              className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white/85 transition-colors hover:bg-white/20"
             >
               <Share2 className="h-3.5 w-3.5" />
             </button>

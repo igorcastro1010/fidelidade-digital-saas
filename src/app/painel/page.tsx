@@ -50,22 +50,24 @@ export default function PainelHomePage() {
           router.push("/login");
           return;
         }
-        const tJson = (await tRes.json()) as { current: TenantInfo | null; tenants: unknown[] };
+        const tJson = (await tRes.json()) as { current: TenantInfo | null; tenants: Array<{ tenantId: string; role: string }> };
         if (!tJson.current) {
           router.push("/onboarding");
           return;
         }
+        const currentId = tJson.current.id;
+        const role = tJson.tenants.find(t => t.tenantId === currentId)?.role;
         setTenant(tJson.current);
 
         const [sRes, rRes] = await Promise.all([
           fetch("/api/stamps"),
-          fetch("/api/reports?period=30d"),
+          role === "owner" || role === "manager" ? fetch("/api/reports?period=30d") : null,
         ]);
         if (sRes.ok) {
           const sJson = (await sRes.json()) as { stamps: StampRow[] };
           setRecentStamps(sJson.stamps.slice(0, 8));
         }
-        if (rRes.ok) {
+        if (rRes?.ok) {
           const rJson = (await rRes.json()) as { kpis: ReportKpis };
           setKpis(rJson.kpis);
         }
@@ -84,7 +86,7 @@ export default function PainelHomePage() {
         tenant && (
           <Link
             href={`/c/${tenant.slug}`}
-            className="hidden items-center gap-1 rounded-xl border border-border bg-surface px-3 py-1.5 text-xs font-medium text-foreground hover:bg-surface-muted sm:inline-flex"
+            className="hidden min-h-10 items-center gap-1.5 rounded-xl border border-border bg-surface px-3.5 py-2 text-xs font-medium text-foreground hover:bg-surface-muted sm:inline-flex"
           >
             Ver página pública
             <ArrowRight className="h-3.5 w-3.5" />
@@ -196,8 +198,8 @@ export default function PainelHomePage() {
                       key={s.id}
                       className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-muted px-3.5 py-2.5 text-sm"
                     >
-                      <div className="min-w-0">
-                        <p className="truncate font-medium text-foreground">
+                      <div className="min-w-0 flex-1">
+                        <p className="break-words font-medium text-foreground">
                           {s.customerName} — {s.campaignName}
                         </p>
                         <p className="text-xs text-muted-foreground">

@@ -224,8 +224,8 @@ export default function AdminPage() {
   return (
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-30 border-b border-border bg-surface/90 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
-          <div className="flex items-center gap-3">
+        <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6">
+          <div className="flex flex-wrap items-center gap-2">
             <Link href="/">
               <BrandMark />
             </Link>
@@ -249,11 +249,19 @@ export default function AdminPage() {
       </header>
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+        <div className="space-y-1">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+            Administração da plataforma
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Gerencie estabelecimentos, planos, assinaturas e registros de auditoria.
+          </p>
+        </div>
         {!data ? (
           <div className="h-48 animate-pulse rounded-2xl bg-surface-muted" />
         ) : (
           <Tabs value={tab} onValueChange={setTab}>
-            <TabsList>
+            <TabsList className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 sm:w-full [&>button]:h-full [&>button]:min-h-11 [&>button]:px-1 [&>button]:whitespace-normal [&>button]:wrap-anywhere">
               <TabsTrigger value="overview">Visão geral</TabsTrigger>
               <TabsTrigger value="tenants">Estabelecimentos</TabsTrigger>
               <TabsTrigger value="plans">Planos</TabsTrigger>
@@ -395,7 +403,7 @@ export default function AdminPage() {
               {data.payments.length === 0 ? (
                 <Card>
                   <CardContent className="py-10 text-center text-sm text-muted-foreground">
-                    Nenhum pagamento registrado ainda (ambiente Sandbox).
+                    Nenhum pagamento de teste registrado.
                   </CardContent>
                 </Card>
               ) : (

@@ -7,7 +7,7 @@ import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { BrandMark } from "@/components/loyalty/brand-mark";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
@@ -70,7 +70,7 @@ export default function CadastroPage() {
       <div className="mx-auto my-auto w-full max-w-md py-8">
         <Card>
           <CardHeader>
-            <CardTitle className="text-xl">Criar conta</CardTitle>
+            <h1 className="text-xl font-semibold tracking-tight text-foreground">Criar conta</h1>
             <CardDescription>Escolha como você deseja usar o Seloo.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
@@ -78,7 +78,7 @@ export default function CadastroPage() {
               <button
                 type="button"
                 onClick={() => setAccountType("customer")}
-                className={`cursor-pointer rounded-lg py-2 text-xs font-medium transition-all ${
+                className={`min-h-10 cursor-pointer rounded-lg px-2 py-2 text-xs font-medium transition-all ${
                   accountType === "customer"
                     ? "bg-surface text-foreground shadow-sm"
                     : "text-muted-foreground"
@@ -89,7 +89,7 @@ export default function CadastroPage() {
               <button
                 type="button"
                 onClick={() => setAccountType("business")}
-                className={`cursor-pointer rounded-lg py-2 text-xs font-medium transition-all ${
+                className={`min-h-10 cursor-pointer rounded-lg px-2 py-2 text-xs font-medium transition-all ${
                   accountType === "business"
                     ? "bg-surface text-foreground shadow-sm"
                     : "text-muted-foreground"
@@ -136,25 +136,26 @@ export default function CadastroPage() {
                 />
               </div>
 
-              <label className="flex cursor-pointer items-start gap-2.5 text-xs text-muted-foreground">
-                <input
-                  type="checkbox"
-                  checked={lgpdAccepted}
-                  onChange={(e) => setLgpdAccepted(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-border accent-accent"
-                />
-                <span>
-                  Concordo com os{" "}
-                  <Link href="/termos" className="text-accent underline">
+              <div className="space-y-1 text-xs text-muted-foreground">
+                <label className="flex min-h-11 cursor-pointer items-center gap-2.5">
+                  <input
+                    type="checkbox"
+                    checked={lgpdAccepted}
+                    onChange={(e) => setLgpdAccepted(e.target.checked)}
+                    className="h-4 w-4 shrink-0 rounded border-border accent-accent"
+                  />
+                  Concordo com os Termos de Uso e com a Política de Privacidade.
+                </label>
+                <div className="flex flex-wrap gap-x-4">
+                  <Link href="/termos" className="inline-flex min-h-11 items-center text-accent underline">
                     Termos de Uso
-                  </Link>{" "}
-                  e com a{" "}
-                  <Link href="/privacidade" className="text-accent underline">
+                  </Link>
+                  <Link href="/privacidade" className="inline-flex min-h-11 items-center text-accent underline">
                     Política de Privacidade
-                  </Link>{" "}
-                  (LGPD). Posso exportar ou excluir meus dados a qualquer momento.
-                </span>
-              </label>
+                  </Link>
+                </div>
+                <p>Você pode exportar ou excluir seus dados a qualquer momento.</p>
+              </div>
 
               <Button type="submit" className="w-full" disabled={loading}>
                 {loading && <Loader2 className="h-4 w-4 animate-spin" />}
@@ -164,7 +165,7 @@ export default function CadastroPage() {
 
             <p className="text-center text-sm text-muted-foreground">
               Já possui conta?{" "}
-              <Link href="/login" className="font-medium text-accent hover:underline">
+              <Link href="/login" className="inline-flex min-h-10 items-center px-1 font-medium text-accent hover:underline">
                 Entrar
               </Link>
             </p>

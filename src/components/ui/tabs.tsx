@@ -37,32 +37,57 @@ export function TabsList({
   className?: string;
   children: React.ReactNode;
 }) {
+  const listRef = React.useRef<HTMLDivElement | null>(null);
+  const [canScrollRight, setCanScrollRight] = React.useState(false);
+
+  const checkScroll = React.useCallback(() => {
+    const el = listRef.current;
+    if (!el) return;
+    setCanScrollRight(el.scrollWidth - el.clientWidth - el.scrollLeft > 4);
+  }, []);
+
+  React.useEffect(() => {
+    checkScroll();
+    window.addEventListener("resize", checkScroll);
+    return () => window.removeEventListener("resize", checkScroll);
+  }, [checkScroll]);
+
   return (
-    <div
-      role="tablist"
-      aria-label="Seções"
-      onKeyDown={(event) => {
-        const tabs = Array.from(
-          event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
-        );
-        const i = tabs.findIndex((tab) => tab === event.target);
-        const index = {
-          Home: 0,
-          End: tabs.length - 1,
-          ArrowRight: (i + 1) % tabs.length,
-          ArrowLeft: (i + tabs.length - 1) % tabs.length,
-        }[event.key];
-        if (index === undefined) return;
-        event.preventDefault();
-        tabs[index]?.focus();
-        tabs[index]?.click();
-      }}
-      className={cn(
-        "bg-surface-muted inline-flex w-full items-center gap-1 overflow-x-auto rounded-xl p-1 sm:w-auto",
-        className,
+    <div className="relative w-full sm:w-auto">
+      <div
+        ref={listRef}
+        role="tablist"
+        aria-label="Seções"
+        onScroll={checkScroll}
+        onKeyDown={(event) => {
+          const tabs = Array.from(
+            event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
+          );
+          const i = tabs.findIndex((tab) => tab === event.target);
+          const index = {
+            Home: 0,
+            End: tabs.length - 1,
+            ArrowRight: (i + 1) % tabs.length,
+            ArrowLeft: (i + tabs.length - 1) % tabs.length,
+          }[event.key];
+          if (index === undefined) return;
+          event.preventDefault();
+          tabs[index]?.focus();
+          tabs[index]?.click();
+        }}
+        className={cn(
+          "bg-surface-muted inline-flex w-full items-center gap-1 overflow-x-auto scroll-smooth rounded-xl p-1 sm:w-auto",
+          className,
+        )}
+      >
+        {children}
+      </div>
+      {canScrollRight && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1 right-1 bottom-1 w-8 rounded-r-xl bg-gradient-to-l from-surface-muted via-surface-muted/80 to-transparent"
+        />
       )}
-    >
-      {children}
     </div>
   );
 }
@@ -89,7 +114,7 @@ export function TabsTrigger({
       aria-selected={active}
       onClick={() => ctx.onChange(value)}
       className={cn(
-        "inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-all sm:text-sm",
+        "inline-flex min-h-10 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium whitespace-nowrap transition-all sm:text-sm",
         active
           ? "bg-surface text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.08)]"
           : "text-muted-foreground hover:text-foreground",

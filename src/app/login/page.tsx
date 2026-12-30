@@ -7,13 +7,16 @@ import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { BrandMark } from "@/components/loyalty/brand-mark";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { authClient } from "@/lib/auth-client";
 
+const emptySubscribe = () => () => {};
+
 export default function LoginPage() {
+  const ready = React.useSyncExternalStore(emptySubscribe, () => true, () => false);
   const router = useRouter();
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -34,12 +37,12 @@ export default function LoginPage() {
       if (meRes.ok) {
         const me = (await meRes.json()) as {
           role?: string;
-          tenants?: Array<{ tenantId: string }>;
+          tenants?: Array<{ tenantId: string; role: string }>;
         };
         if (me.role === "superadmin") {
           router.push("/admin");
         } else if (me.tenants && me.tenants.length > 0) {
-          router.push("/painel");
+          router.push(me.tenants.every(t => t.role === "staff") ? "/painel/operacao" : "/painel");
         } else {
           router.push("/carteira");
         }
@@ -66,7 +69,7 @@ export default function LoginPage() {
       <div className="mx-auto my-auto w-full max-w-md py-8">
         <Card>
           <CardHeader>
-            <CardTitle className="text-xl">Entrar no Seloo</CardTitle>
+            <h1 className="text-xl font-semibold tracking-tight text-foreground">Entrar no Seloo</h1>
             <CardDescription>
               Acesse sua carteira digital ou o painel do seu estabelecimento.
             </CardDescription>
@@ -77,6 +80,7 @@ export default function LoginPage() {
                 <Label htmlFor="login-email">E-mail</Label>
                 <Input
                   id="login-email"
+                  disabled={!ready}
                   type="email"
                   required
                   autoComplete="email"
@@ -86,14 +90,18 @@ export default function LoginPage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <Label htmlFor="login-password">Senha</Label>
-                  <Link href="/recuperar-senha" className="text-xs text-accent hover:underline">
+                  <Link
+                    href="/recuperar-senha"
+                    className="inline-flex min-h-10 items-center px-1 text-xs font-medium text-accent hover:underline"
+                  >
                     Esqueci minha senha
                   </Link>
                 </div>
                 <Input
                   id="login-password"
+                  disabled={!ready}
                   type="password"
                   required
                   autoComplete="current-password"
@@ -102,7 +110,7 @@ export default function LoginPage() {
                   onChange={(e) => setPassword(e.target.value)}
                 />
               </div>
-              <Button type="submit" className="w-full" disabled={loading}>
+              <Button type="submit" className="w-full" disabled={!ready || loading}>
                 {loading && <Loader2 className="h-4 w-4 animate-spin" />}
                 Entrar
               </Button>
@@ -110,7 +118,7 @@ export default function LoginPage() {
 
             <p className="text-center text-sm text-muted-foreground">
               Não tem conta?{" "}
-              <Link href="/cadastro" className="font-medium text-accent hover:underline">
+              <Link href="/cadastro" className="inline-flex min-h-10 items-center px-1 font-medium text-accent hover:underline">
                 Criar conta
               </Link>
             </p>

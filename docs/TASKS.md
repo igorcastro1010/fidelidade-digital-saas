@@ -38,6 +38,8 @@
 - [x] V1.3.5 — Integrações, fila, armazenamento e limites de homologação
 - [x] V1.3.6 — Ensaio isolado Jack Motos, privacidade e guia de 30 dias
 
+- [x] V1.4.2 — Recuperação da auditoria de UX, busca acessível, navegação móvel e regressões de layout.
+
 ## Próxima etapa
 
 - [ ] Fechar os itens de [prontidão](PRONTIDAO_PRODUCAO.md) antes de autorizar operação com clientes.

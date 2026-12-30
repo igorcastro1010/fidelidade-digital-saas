@@ -6,7 +6,7 @@ import { Loader2, MailCheck } from "lucide-react";
 import { toast } from "sonner";
 import { BrandMark } from "@/components/loyalty/brand-mark";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authClient } from "@/lib/auth-client";
@@ -44,7 +44,7 @@ export default function RecuperarSenhaPage() {
       <div className="mx-auto my-auto w-full max-w-md py-8">
         <Card>
           <CardHeader>
-            <CardTitle className="text-xl">Recuperar senha</CardTitle>
+            <h1 className="text-xl font-semibold tracking-tight text-foreground">Recuperar senha</h1>
             <CardDescription>
               Informe seu e-mail cadastrado para receber o link de redefinição.
             </CardDescription>
@@ -57,10 +57,13 @@ export default function RecuperarSenhaPage() {
                   Solicitação registrada
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Se houver uma conta para <strong>{email}</strong>, o link foi enviado (em modo
-                  local sem Resend, fica salvo na tabela <code>local_outbox_emails</code>).
+                  Se houver uma conta cadastrada para <strong>{email}</strong>, enviamos as
+                  instruções de redefinição de senha para o seu e-mail.
                 </p>
-                <Link href="/login" className="inline-block text-xs font-medium text-accent hover:underline">
+                <Link
+                  href="/login"
+                  className="inline-flex min-h-10 items-center px-1 text-xs font-medium text-accent hover:underline"
+                >
                   Voltar para o login
                 </Link>
               </div>
@@ -82,7 +85,7 @@ export default function RecuperarSenhaPage() {
                   Enviar link
                 </Button>
                 <p className="text-center text-sm text-muted-foreground">
-                  <Link href="/login" className="text-accent hover:underline">
+                  <Link href="/login" className="inline-flex min-h-10 items-center px-1 text-accent hover:underline">
                     Voltar ao login
                   </Link>
                 </p>

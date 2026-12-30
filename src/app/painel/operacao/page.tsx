@@ -243,7 +243,7 @@ export default function OperacaoPage() {
   return (
     <PanelShell
       title="Operação de balcão"
-      subtitle="Leia o QR Code do cliente, registre selos com idempotência ou valide recompensas."
+      subtitle="Leia o QR Code do cliente, registre selos ou valide recompensas."
     >
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-7">
@@ -251,23 +251,23 @@ export default function OperacaoPage() {
             <CardHeader>
               <CardTitle>Identificar cliente</CardTitle>
               <CardDescription>
-                Use a câmera para ler o QR Code efêmero ou busque por nome, e-mail ou código.
+                Use a câmera para ler o QR Code do cliente ou busque por nome, e-mail ou código.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <QrScanner onScan={search} />
 
               <form onSubmit={handleLookupCode} className="space-y-1.5 border-t border-border pt-4">
-                <Label htmlFor="op-redeem-code">Resgate manual por código (redeemCode)</Label>
-                <div className="flex gap-2">
+                <Label htmlFor="op-redeem-code">Resgatar por código</Label>
+                <div className="flex flex-col gap-2 min-[390px]:flex-row">
                   <Input
                     id="op-redeem-code"
-                    placeholder="Ex.: JM-FREE-DEMO ou SL-..."
+                    placeholder="Código da recompensa"
                     value={redeemInput}
                     onChange={(e) => setRedeemInput(e.target.value.toUpperCase())}
                     className="font-mono uppercase"
                   />
-                  <Button type="submit" variant="outline" disabled={lookupBusy}>
+                  <Button type="submit" variant="outline" className="w-full min-[390px]:w-auto" disabled={lookupBusy}>
                     Consultar
                   </Button>
                 </div>
@@ -339,7 +339,7 @@ export default function OperacaoPage() {
               <Card key={c.id}>
                 <CardContent className="space-y-3 pt-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
+                    <div className="min-w-0 wrap-anywhere">
                       <h3 className="text-sm font-semibold text-foreground">{c.displayName}</h3>
                       <p className="text-xs text-muted-foreground">
                         {c.email} · <span className="font-mono">{c.publicCode}</span>
@@ -354,7 +354,7 @@ export default function OperacaoPage() {
                         key={card.cardId}
                         className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-muted px-3.5 py-2.5"
                       >
-                        <div>
+                        <div className="min-w-0 wrap-anywhere">
                           <p className="text-xs font-medium text-foreground">
                             {card.campaignName} · Ciclo {card.cycleNumber}
                           </p>
@@ -415,7 +415,7 @@ export default function OperacaoPage() {
                   className="flex items-start justify-between gap-2 rounded-xl bg-surface-muted p-3 text-xs"
                 >
                   <div className="min-w-0 space-y-0.5">
-                    <p className="truncate font-medium text-foreground">{s.customerName}</p>
+                    <p className="break-words font-medium text-foreground">{s.customerName}</p>
                     <p className="text-muted-foreground">
                       {s.campaignName} · {formatDateTimeBR(s.createdAt)}
                     </p>
@@ -428,11 +428,11 @@ export default function OperacaoPage() {
                   ) : (
                     <Button
                       size="sm"
-                      variant="ghost"
-                      className="h-7 px-2 text-xs text-muted-foreground"
+                      variant="outline"
+                      className="min-h-10 shrink-0 px-3 text-xs text-muted-foreground hover:text-destructive"
                       onClick={() => setReverseTarget(s)}
                     >
-                      <RotateCcw className="h-3 w-3" />
+                      <RotateCcw className="h-3.5 w-3.5" />
                       Estornar
                     </Button>
                   )}

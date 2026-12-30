@@ -22,7 +22,7 @@ function ResetForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!token) {
-      toast.error("Token de redefinição ausente ou inválido.");
+      toast.error("Link inválido. Solicite um novo link para redefinir sua senha.");
       return;
     }
     setLoading(true);

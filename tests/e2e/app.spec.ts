@@ -113,6 +113,14 @@ test.describe("Seloo — E2E, Responsividade, Temas e Acessibilidade", () => {
     await expect(page.getByText("Total de clientes")).toBeVisible();
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "painel-dashboard.png"), fullPage: true });
 
+    await page.goto("/painel/clientes");
+    const search = page.getByRole("textbox", { name: "Buscar cliente por nome, e-mail ou código" });
+    await expect(search).toBeVisible();
+    await page.locator('label[for="clientes-busca"]').click();
+    await expect(search).toBeFocused();
+    await search.fill("Ana");
+    await expect(page.getByText("Ana Paula (Demo)", { exact: true }).first()).toBeVisible();
+
     // Campanhas + Cartaz A4/A5
     await page.goto("/painel/campanhas", { waitUntil: "networkidle" });
     await expect(page.getByText("Fidelidade Jack Motos")).toBeVisible();
@@ -175,6 +183,22 @@ test.describe("Seloo — E2E, Responsividade, Temas e Acessibilidade", () => {
     await page.fill("#login-password", process.env.SEED_DEMO_PASSWORD || "SelooDemo@2026");
     await page.getByRole("button", { name: "Entrar" }).click();
     await page.waitForURL("**/admin", { timeout: 15000 });
+    await page.setViewportSize({ width: 320, height: 720 });
+    const sections = page.getByRole("tablist");
+    const tabs = sections.getByRole("tab");
+    await expect(tabs).toHaveCount(6);
+    for (const tab of await tabs.all()) {
+      await expect(tab).toBeInViewport({ ratio: 1 });
+      await tab.click();
+      await expect(tab).toHaveAttribute("aria-selected", "true");
+      expect(await tab.evaluate(el => el.scrollWidth <= el.clientWidth + 1 && el.clientHeight >= 40)).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    }
+    await page.keyboard.press("Home");
+    await expect(tabs.first()).toBeFocused();
+    await page.keyboard.press("End");
+    await expect(tabs.last()).toBeFocused();
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.getByRole("tab", { name: "Planos" }).click();
     await expect(page.getByRole("button", { name: "Editar plano" }).first()).toBeVisible();
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "admin-planos.png"), fullPage: true });
