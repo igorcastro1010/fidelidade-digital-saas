@@ -66,10 +66,10 @@ export default function TermosPage() {
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-base font-semibold text-foreground">4. Planos e ambiente Sandbox</h2>
+            <h2 className="text-base font-semibold text-foreground">4. Planos e ambiente de teste</h2>
             <p>
               Valores, limites e funcionalidades de planos são configuráveis e apresentados antes da
-              contratação. Durante homologação em ambiente Sandbox, nenhuma cobrança financeira real
+              contratação. Durante os testes, nenhuma cobrança financeira real
               é realizada.
             </p>
           </section>

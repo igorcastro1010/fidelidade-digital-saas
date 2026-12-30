@@ -67,7 +67,7 @@ export default function AssinaturaPage() {
         toast.error(json.error || "Não foi possível atualizar o plano.");
         return;
       }
-      toast.success(json.pending ? "Aguardando confirmação no Sandbox." : "Plano atualizado em ambiente Sandbox (sem cobrança real).");
+      toast.success(json.pending ? "Aguardando confirmação do teste." : "Plano de teste atualizado. Nenhuma cobrança foi feita.");
       if (json.initPoint) {
         window.open(json.initPoint, "_blank", "noopener,noreferrer");
       }
@@ -193,7 +193,7 @@ export default function AssinaturaPage() {
                       disabled={busy === p.id || isCurrent}
                       onClick={() => handleSelectPlan(p.id)}
                     >
-                      {isCurrent ? "Plano atual" : "Selecionar (Sandbox)"}
+                      {isCurrent ? "Plano atual" : "Testar plano"}
                     </Button>
                   </CardContent>
                 </Card>

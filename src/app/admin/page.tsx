@@ -403,7 +403,7 @@ export default function AdminPage() {
               {data.payments.length === 0 ? (
                 <Card>
                   <CardContent className="py-10 text-center text-sm text-muted-foreground">
-                    Nenhum pagamento registrado ainda (ambiente Sandbox).
+                    Nenhum pagamento de teste registrado.
                   </CardContent>
                 </Card>
               ) : (
