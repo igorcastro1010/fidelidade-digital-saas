@@ -97,10 +97,10 @@ export default function AssinaturaPage() {
   return (
     <PanelShell
       title="Assinatura e planos"
-      subtitle="Ambiente Sandbox — nenhuma cobrança real é realizada."
+      subtitle="Ambiente de demonstração — nenhuma cobrança real é realizada."
       headerRight={
         <Badge variant="amber">
-          {data?.mode === "mercadopago_sandbox" ? "Mercado Pago Sandbox" : "Sandbox Simulado"}
+          {data?.mode === "mercadopago_sandbox" ? "Mercado Pago Teste" : "Modo Demonstração"}
         </Badge>
       }
     >
@@ -126,11 +126,11 @@ export default function AssinaturaPage() {
             </CardContent>
           </Card>
 
-          <div className="flex items-center justify-center gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-2">
             <button
               type="button"
               onClick={() => setCycle("monthly")}
-              className={`cursor-pointer rounded-xl px-4 py-2 text-xs font-medium ${
+              className={`min-h-10 cursor-pointer rounded-xl px-4 py-2 text-xs font-medium ${
                 cycle === "monthly" ? "bg-primary text-primary-foreground" : "bg-surface-muted text-muted-foreground"
               }`}
             >
@@ -139,7 +139,7 @@ export default function AssinaturaPage() {
             <button
               type="button"
               onClick={() => setCycle("yearly")}
-              className={`cursor-pointer rounded-xl px-4 py-2 text-xs font-medium ${
+              className={`min-h-10 cursor-pointer rounded-xl px-4 py-2 text-xs font-medium ${
                 cycle === "yearly" ? "bg-primary text-primary-foreground" : "bg-surface-muted text-muted-foreground"
               }`}
             >
