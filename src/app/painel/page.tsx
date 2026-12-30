@@ -84,7 +84,7 @@ export default function PainelHomePage() {
         tenant && (
           <Link
             href={`/c/${tenant.slug}`}
-            className="hidden items-center gap-1 rounded-xl border border-border bg-surface px-3 py-1.5 text-xs font-medium text-foreground hover:bg-surface-muted sm:inline-flex"
+            className="hidden min-h-10 items-center gap-1.5 rounded-xl border border-border bg-surface px-3.5 py-2 text-xs font-medium text-foreground hover:bg-surface-muted sm:inline-flex"
           >
             Ver página pública
             <ArrowRight className="h-3.5 w-3.5" />
@@ -196,8 +196,8 @@ export default function PainelHomePage() {
                       key={s.id}
                       className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-muted px-3.5 py-2.5 text-sm"
                     >
-                      <div className="min-w-0">
-                        <p className="truncate font-medium text-foreground">
+                      <div className="min-w-0 flex-1">
+                        <p className="break-words font-medium text-foreground">
                           {s.customerName} — {s.campaignName}
                         </p>
                         <p className="text-xs text-muted-foreground">
