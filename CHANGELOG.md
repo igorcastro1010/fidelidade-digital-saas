@@ -4,6 +4,13 @@ Todas as mudanças relevantes deste projeto são documentadas aqui, seguindo [Co
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-12-30
+
+- Busca de clientes com rótulo visível, navegação por teclado e seis abas administrativas adaptadas a telas estreitas.
+- Títulos em ordem, botões maiores, nomes em múltiplas linhas e instruções de cobrança e QR em linguagem simples.
+- Atendentes entram no balcão. O painel evita pedir relatórios restritos a esse perfil.
+- Recuperação da matriz Playwright e regressões de busca e administração móvel. Sem mudanças de esquema ou de dados de homologação.
+
 ## [1.4.1] - 2026-12-28
 
 Homologação pessoal Vercel e Neon com privilégios separados, migração controlada, provisionamento administrativo, proteção de cache e teste de persistência entre deployments. Ver [guia](docs/DEPLOY.md).
