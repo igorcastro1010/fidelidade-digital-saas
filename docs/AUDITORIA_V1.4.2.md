@@ -30,3 +30,7 @@ O Hub 0.2.0 executou local-auth com concorrência 1, exclusivamente em http://12
 A execução final confirmou os mesmos perfis, resoluções, temas, navegadores, rotas solicitadas e finais. Não houve erros de página, console ou requisição. A matriz Playwright local passou nas 304 combinações. O teste de administração exercita as seis abas a 320 px e as teclas Home e End. Capturas e relatórios ficam fora do Git em runs/ no Hub. Os testes são emulados. Ainda é necessário conferir aparelhos físicos e tecnologia assistiva com usuários. A nota é específica ao roteiro.
 
 Para repetir, rodar pnpm build:low e node scripts/demo.mjs --disposable no Seloo com a porta 3000 livre. No Hub, rodar pnpm build e node dist/src/cli.js --project seloo --suite local-auth --url http://127.0.0.1:3000 --concurrency 1. Na homologação usar somente os cenários públicos permitidos. Nunca enviar os dados de teste ao Neon.
+
+## Verificação adicional em homologação
+
+No WebKit emulado a primeira implantação exibiu um aviso de atualização na instalação inicial e cobriu links no fim da página. A correção verifica se já havia um service worker ativo antes da instalação e coloca o aviso no fluxo da página. Preservar as capturas intermediárias e repetir as suítes públicas na versão corrigida. O relatório consolidado fica no Hub privado.
