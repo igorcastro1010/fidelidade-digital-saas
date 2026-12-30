@@ -136,25 +136,26 @@ export default function CadastroPage() {
                 />
               </div>
 
-              <label className="flex cursor-pointer items-start gap-2.5 text-xs text-muted-foreground">
-                <input
-                  type="checkbox"
-                  checked={lgpdAccepted}
-                  onChange={(e) => setLgpdAccepted(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-border accent-accent"
-                />
-                <span>
-                  Concordo com os{" "}
-                  <Link href="/termos" className="text-accent underline">
+              <div className="space-y-1 text-xs text-muted-foreground">
+                <label className="flex min-h-11 cursor-pointer items-center gap-2.5">
+                  <input
+                    type="checkbox"
+                    checked={lgpdAccepted}
+                    onChange={(e) => setLgpdAccepted(e.target.checked)}
+                    className="h-4 w-4 shrink-0 rounded border-border accent-accent"
+                  />
+                  Concordo com os Termos de Uso e com a Política de Privacidade.
+                </label>
+                <div className="flex flex-wrap gap-x-4">
+                  <Link href="/termos" className="inline-flex min-h-11 items-center text-accent underline">
                     Termos de Uso
-                  </Link>{" "}
-                  e com a{" "}
-                  <Link href="/privacidade" className="text-accent underline">
+                  </Link>
+                  <Link href="/privacidade" className="inline-flex min-h-11 items-center text-accent underline">
                     Política de Privacidade
-                  </Link>{" "}
-                  (LGPD). Posso exportar ou excluir meus dados a qualquer momento.
-                </span>
-              </label>
+                  </Link>
+                </div>
+                <p>Você pode exportar ou excluir seus dados a qualquer momento.</p>
+              </div>
 
               <Button type="submit" className="w-full" disabled={loading}>
                 {loading && <Loader2 className="h-4 w-4 animate-spin" />}
