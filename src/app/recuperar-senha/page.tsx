@@ -36,7 +36,7 @@ export default function RecuperarSenhaPage() {
   return (
     <div className="flex min-h-screen flex-col bg-background px-4 py-8">
       <div className="mx-auto w-full max-w-md">
-        <Link href="/">
+        <Link href="/" className="inline-flex min-h-11 items-center">
           <BrandMark />
         </Link>
       </div>

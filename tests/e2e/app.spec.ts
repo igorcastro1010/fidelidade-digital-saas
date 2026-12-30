@@ -52,13 +52,22 @@ test.describe("Seloo — E2E, Responsividade, Temas e Acessibilidade", () => {
     await page.goto("/", { waitUntil: "networkidle" });
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "landing-mobile.png"), fullPage: true });
 
+    for (const route of ["/recuperar-senha", "/redefinir-senha", "/privacidade", "/termos"]) {
+      await page.goto(route);
+      const brand = page.getByRole("link", { name: "Seloo", exact: true });
+      await expect(brand).toBeVisible();
+      expect(await brand.evaluate(el => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+    }
+
     // Páginas legais e página pública Jack Motos
     await page.goto("/privacidade", { waitUntil: "networkidle" });
     await expect(page.getByText("Política de Privacidade — Seloo")).toBeVisible();
+    expect(await page.getByRole("link", { name: "Início" }).evaluate(el => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
     await expect(page.getByText(/revisão jurídica pendente/i)).toBeVisible();
 
     await page.goto("/termos", { waitUntil: "networkidle" });
     await expect(page.getByText("Termos de Uso — Seloo")).toBeVisible();
+    expect(await page.getByRole("link", { name: "Política de Privacidade" }).evaluate(el => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
 
     await page.goto("/c/jack-motos", { waitUntil: "networkidle" });
     await expect(page.getByText("Fidelidade Jack Motos")).toBeVisible();

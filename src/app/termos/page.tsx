@@ -7,7 +7,7 @@ export default function TermosPage() {
     <div className="min-h-screen bg-background px-4 py-10">
       <div className="mx-auto max-w-3xl space-y-8">
         <div className="flex items-center justify-between">
-          <Link href="/">
+          <Link href="/" className="inline-flex min-h-11 items-center">
             <BrandMark />
           </Link>
           <Link
@@ -78,7 +78,7 @@ export default function TermosPage() {
             <h2 className="text-base font-semibold text-foreground">5. Privacidade e encerramento</h2>
             <p>
               O tratamento de dados pessoais segue a{" "}
-              <Link href="/privacidade" className="text-accent underline">
+              <Link href="/privacidade" className="inline-flex min-h-11 items-center text-accent underline">
                 Política de Privacidade
               </Link>
               . O usuário pode solicitar exclusão/anonimização de seus dados pessoais pela carteira
