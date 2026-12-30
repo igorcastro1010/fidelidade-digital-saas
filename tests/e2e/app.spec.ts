@@ -92,6 +92,8 @@ test.describe("Seloo — E2E, Responsividade, Temas e Acessibilidade", () => {
 
     await page.goto("/offline", { waitUntil: "networkidle" });
     await expect(page.getByText("Você está sem conexão")).toBeVisible();
+    await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+    await expect(page.getByText("Nova versão disponível")).toHaveCount(0);
 
     await page.goto("/", { waitUntil: "networkidle" });
     const results = await new AxeBuilder({ page }).analyze();
