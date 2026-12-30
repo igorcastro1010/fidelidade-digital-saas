@@ -6,6 +6,7 @@ import { PanelShell } from "@/components/loyalty/panel-shell";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { formatDateBR } from "@/lib/utils";
 
 interface CustomerRow {
@@ -36,8 +37,13 @@ export default function ClientesPage() {
   return (
     <PanelShell title="Clientes" subtitle="Clientes cadastrados exclusivamente no seu estabelecimento.">
       <div className="mb-5 relative max-w-md">
-        <Search className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-muted-foreground" />
+        <Label htmlFor="clientes-busca" className="sr-only">
+          Buscar cliente por nome, e-mail ou código
+        </Label>
+        <Search aria-hidden="true" className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-muted-foreground" />
         <Input
+          id="clientes-busca"
+          aria-label="Buscar cliente por nome, e-mail ou código"
           className="pl-9"
           placeholder="Buscar por nome, e-mail ou código..."
           value={query}
