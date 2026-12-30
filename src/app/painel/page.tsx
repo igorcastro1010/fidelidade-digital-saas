@@ -50,22 +50,24 @@ export default function PainelHomePage() {
           router.push("/login");
           return;
         }
-        const tJson = (await tRes.json()) as { current: TenantInfo | null; tenants: unknown[] };
+        const tJson = (await tRes.json()) as { current: TenantInfo | null; tenants: Array<{ tenantId: string; role: string }> };
         if (!tJson.current) {
           router.push("/onboarding");
           return;
         }
+        const currentId = tJson.current.id;
+        const role = tJson.tenants.find(t => t.tenantId === currentId)?.role;
         setTenant(tJson.current);
 
         const [sRes, rRes] = await Promise.all([
           fetch("/api/stamps"),
-          fetch("/api/reports?period=30d"),
+          role === "owner" || role === "manager" ? fetch("/api/reports?period=30d") : null,
         ]);
         if (sRes.ok) {
           const sJson = (await sRes.json()) as { stamps: StampRow[] };
           setRecentStamps(sJson.stamps.slice(0, 8));
         }
-        if (rRes.ok) {
+        if (rRes?.ok) {
           const rJson = (await rRes.json()) as { kpis: ReportKpis };
           setKpis(rJson.kpis);
         }

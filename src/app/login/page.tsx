@@ -37,12 +37,12 @@ export default function LoginPage() {
       if (meRes.ok) {
         const me = (await meRes.json()) as {
           role?: string;
-          tenants?: Array<{ tenantId: string }>;
+          tenants?: Array<{ tenantId: string; role: string }>;
         };
         if (me.role === "superadmin") {
           router.push("/admin");
         } else if (me.tenants && me.tenants.length > 0) {
-          router.push("/painel");
+          router.push(me.tenants.every(t => t.role === "staff") ? "/painel/operacao" : "/painel");
         } else {
           router.push("/carteira");
         }
