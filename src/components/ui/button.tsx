@@ -17,10 +17,10 @@ const buttonVariants = cva(
         soft: "bg-accent-soft text-accent hover:opacity-90",
       },
       size: {
-        default: "h-10 px-4 py-2",
-        sm: "h-9 rounded-lg px-3 text-xs",
-        lg: "h-11 rounded-xl px-5 text-sm",
-        icon: "h-10 w-10",
+        default: "min-h-11 min-w-11 px-4 py-2",
+        sm: "min-h-10 min-w-11 rounded-lg px-3.5 py-2 text-xs",
+        lg: "min-h-11 min-w-11 rounded-xl px-5 py-2.5 text-sm",
+        icon: "h-11 w-11",
       },
     },
     defaultVariants: {
