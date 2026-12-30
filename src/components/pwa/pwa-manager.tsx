@@ -51,12 +51,13 @@ export function PwaManager({ children }: { children?: React.ReactNode }) {
       navigator.serviceWorker
         .register("/sw.js")
         .then((reg) => {
-          if (reg.waiting) setUpdateWaiting(reg.waiting);
+          if (reg.active && reg.waiting) setUpdateWaiting(reg.waiting);
           reg.addEventListener("updatefound", () => {
             const worker = reg.installing;
-            if (!worker) return;
+            // Capture the incumbent before the first installation can claim this page.
+            if (!worker || !reg.active || reg.active === worker) return;
             worker.addEventListener("statechange", () => {
-              if (worker.state === "installed" && navigator.serviceWorker.controller) {
+              if (worker.state === "installed") {
                 setUpdateWaiting(worker);
               }
             });
@@ -148,12 +149,10 @@ export function PwaManager({ children }: { children?: React.ReactNode }) {
         openGuide: () => setGuideOpen(true),
       }}
     >
-      {children}
-
       {updateWaiting && (
         <div
           role="status"
-          className="fixed right-3 bottom-3 left-3 z-50 flex items-center justify-between gap-2 rounded-2xl border border-border bg-surface p-3 shadow-lg sm:right-4 sm:bottom-4 sm:left-auto"
+          className="flex flex-wrap items-center justify-center gap-2 border-b border-border bg-surface p-3"
         >
           <span className="text-xs font-medium text-foreground">Nova versão disponível</span>
           <div className="flex items-center gap-1.5">
@@ -172,6 +171,8 @@ export function PwaManager({ children }: { children?: React.ReactNode }) {
           </div>
         </div>
       )}
+
+      {children}
 
       <Dialog
         open={guideOpen}
