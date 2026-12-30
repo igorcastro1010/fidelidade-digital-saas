@@ -117,7 +117,7 @@ export function DemoPlayground({ allowLogin = false }: { allowLogin?: boolean })
       if (res.error) {
         toast.error(
           res.error.message ||
-            "Conta de demonstração indisponível. Execute pnpm db:seed no ambiente local.",
+            "Conta de demonstração indisponível neste ambiente.",
         );
         return;
       }
@@ -202,13 +202,13 @@ export function DemoPlayground({ allowLogin = false }: { allowLogin?: boolean })
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {PRESET_THEMES.map((preset) => (
                 <button
                   key={preset.label}
                   type="button"
                   onClick={() => applyPreset(preset)}
-                  className="cursor-pointer rounded-full border border-border bg-surface-muted px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:border-accent"
+                  className="min-h-10 cursor-pointer rounded-full border border-border bg-surface-muted px-3.5 py-2 text-xs font-medium text-foreground transition-colors hover:border-accent"
                 >
                   {preset.label}
                 </button>
