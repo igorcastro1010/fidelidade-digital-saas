@@ -113,6 +113,14 @@ test.describe("Seloo — E2E, Responsividade, Temas e Acessibilidade", () => {
     await expect(page.getByText("Total de clientes")).toBeVisible();
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "painel-dashboard.png"), fullPage: true });
 
+    await page.goto("/painel/clientes");
+    const search = page.getByRole("textbox", { name: "Buscar cliente por nome, e-mail ou código" });
+    await expect(search).toBeVisible();
+    await page.locator('label[for="clientes-busca"]').click();
+    await expect(search).toBeFocused();
+    await search.fill("Ana");
+    await expect(page.getByText("Ana Paula (Demo)", { exact: true }).first()).toBeVisible();
+
     // Campanhas + Cartaz A4/A5
     await page.goto("/painel/campanhas", { waitUntil: "networkidle" });
     await expect(page.getByText("Fidelidade Jack Motos")).toBeVisible();
