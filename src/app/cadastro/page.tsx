@@ -7,7 +7,7 @@ import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { BrandMark } from "@/components/loyalty/brand-mark";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
@@ -70,7 +70,7 @@ export default function CadastroPage() {
       <div className="mx-auto my-auto w-full max-w-md py-8">
         <Card>
           <CardHeader>
-            <CardTitle className="text-xl">Criar conta</CardTitle>
+            <h1 className="text-xl font-semibold tracking-tight text-foreground">Criar conta</h1>
             <CardDescription>Escolha como você deseja usar o Seloo.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
@@ -78,7 +78,7 @@ export default function CadastroPage() {
               <button
                 type="button"
                 onClick={() => setAccountType("customer")}
-                className={`cursor-pointer rounded-lg py-2 text-xs font-medium transition-all ${
+                className={`min-h-10 cursor-pointer rounded-lg px-2 py-2 text-xs font-medium transition-all ${
                   accountType === "customer"
                     ? "bg-surface text-foreground shadow-sm"
                     : "text-muted-foreground"
@@ -89,7 +89,7 @@ export default function CadastroPage() {
               <button
                 type="button"
                 onClick={() => setAccountType("business")}
-                className={`cursor-pointer rounded-lg py-2 text-xs font-medium transition-all ${
+                className={`min-h-10 cursor-pointer rounded-lg px-2 py-2 text-xs font-medium transition-all ${
                   accountType === "business"
                     ? "bg-surface text-foreground shadow-sm"
                     : "text-muted-foreground"
@@ -164,7 +164,7 @@ export default function CadastroPage() {
 
             <p className="text-center text-sm text-muted-foreground">
               Já possui conta?{" "}
-              <Link href="/login" className="font-medium text-accent hover:underline">
+              <Link href="/login" className="inline-flex min-h-10 items-center px-1 font-medium text-accent hover:underline">
                 Entrar
               </Link>
             </p>
