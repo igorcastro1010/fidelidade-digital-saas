@@ -1,4 +1,11 @@
-# Estado atual • homologação pessoal
+# Estado atual • Seloo 1.4.2
+
+[PR 4](https://github.com/igorcastro1010/fidelidade-digital-saas/pull/4) · [Auditoria e reprodução](AUDITORIA_V1.4.2.md) · [Homologação pessoal](https://seloo-homologacao.vercel.app)
+
+A auditoria autenticada do Hub passou de 87,87 para 100 nas mesmas 28 inspeções. A matriz Playwright local passou nas 304 combinações. Não alterar o Neon, ativar cobrança ou usar credenciais reais nos testes. Os resultados públicos ficam no repositório privado do Hub. Manter separadas homologação, demo local e validação em dispositivos físicos.
+
+## Histórico de homologação 1.4.1
+
 
 [PR 3](https://github.com/igorcastro1010/fidelidade-digital-saas/pull/3) · [Seloo](https://seloo-homologacao.vercel.app) · [Operação](DEPLOY.md)
 
