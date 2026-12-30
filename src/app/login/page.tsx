@@ -13,7 +13,10 @@ import { Label } from "@/components/ui/label";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { authClient } from "@/lib/auth-client";
 
+const emptySubscribe = () => () => {};
+
 export default function LoginPage() {
+  const ready = React.useSyncExternalStore(emptySubscribe, () => true, () => false);
   const router = useRouter();
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -77,6 +80,7 @@ export default function LoginPage() {
                 <Label htmlFor="login-email">E-mail</Label>
                 <Input
                   id="login-email"
+                  disabled={!ready}
                   type="email"
                   required
                   autoComplete="email"
@@ -97,6 +101,7 @@ export default function LoginPage() {
                 </div>
                 <Input
                   id="login-password"
+                  disabled={!ready}
                   type="password"
                   required
                   autoComplete="current-password"
@@ -105,7 +110,7 @@ export default function LoginPage() {
                   onChange={(e) => setPassword(e.target.value)}
                 />
               </div>
-              <Button type="submit" className="w-full" disabled={loading}>
+              <Button type="submit" className="w-full" disabled={!ready || loading}>
                 {loading && <Loader2 className="h-4 w-4 animate-spin" />}
                 Entrar
               </Button>
