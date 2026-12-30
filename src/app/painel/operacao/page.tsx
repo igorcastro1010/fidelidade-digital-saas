@@ -259,15 +259,15 @@ export default function OperacaoPage() {
 
               <form onSubmit={handleLookupCode} className="space-y-1.5 border-t border-border pt-4">
                 <Label htmlFor="op-redeem-code">Resgatar por código</Label>
-                <div className="flex flex-col gap-2 sm:flex-row">
+                <div className="flex flex-col gap-2 min-[390px]:flex-row">
                   <Input
                     id="op-redeem-code"
-                    placeholder="Ex.: JM-FREE-DEMO ou SL-..."
+                    placeholder="Código da recompensa"
                     value={redeemInput}
                     onChange={(e) => setRedeemInput(e.target.value.toUpperCase())}
                     className="font-mono uppercase"
                   />
-                  <Button type="submit" variant="outline" className="w-full sm:w-auto" disabled={lookupBusy}>
+                  <Button type="submit" variant="outline" className="w-full min-[390px]:w-auto" disabled={lookupBusy}>
                     Consultar
                   </Button>
                 </div>
@@ -339,7 +339,7 @@ export default function OperacaoPage() {
               <Card key={c.id}>
                 <CardContent className="space-y-3 pt-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
+                    <div className="min-w-0 wrap-anywhere">
                       <h3 className="text-sm font-semibold text-foreground">{c.displayName}</h3>
                       <p className="text-xs text-muted-foreground">
                         {c.email} · <span className="font-mono">{c.publicCode}</span>
@@ -354,7 +354,7 @@ export default function OperacaoPage() {
                         key={card.cardId}
                         className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-muted px-3.5 py-2.5"
                       >
-                        <div>
+                        <div className="min-w-0 wrap-anywhere">
                           <p className="text-xs font-medium text-foreground">
                             {card.campaignName} · Ciclo {card.cycleNumber}
                           </p>
