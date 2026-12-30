@@ -84,34 +84,34 @@ const PUBLIC_PLANS = [
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen overflow-x-clip bg-background">
       <header className="sticky top-0 z-30 border-b border-border bg-surface/90 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-3 sm:px-6">
+        <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-6">
           <Link href="/" className="shrink-0">
             <BrandMark />
           </Link>
-          <div className="flex items-center gap-1 sm:gap-2">
+          <div className="flex flex-wrap items-center gap-1 sm:gap-2">
             <a
               href="#planos"
-              className="hidden rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-surface-muted hover:text-foreground md:inline-flex"
+              className="hidden min-h-10 items-center rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-surface-muted hover:text-foreground md:inline-flex"
             >
               Planos
             </a>
             <Link
               href="/demo"
-              className="hidden rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-surface-muted hover:text-foreground sm:inline-flex"
+              className="hidden min-h-10 items-center rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-surface-muted hover:text-foreground sm:inline-flex"
             >
               Simulador
             </Link>
             <Link
               href="/login"
-              className="rounded-xl px-2.5 py-2 text-xs font-medium text-foreground hover:bg-surface-muted sm:px-3 sm:text-sm"
+              className="inline-flex min-h-10 min-w-11 items-center justify-center rounded-xl px-2.5 py-2 text-xs font-medium text-foreground hover:bg-surface-muted sm:px-3 sm:text-sm"
             >
               Entrar
             </Link>
             <Link
               href="/cadastro"
-              className="inline-flex h-8 items-center rounded-xl bg-primary px-3 text-xs font-medium text-primary-foreground hover:opacity-90 sm:h-9 sm:px-3.5 sm:text-sm"
+              className="inline-flex min-h-10 min-w-11 items-center justify-center rounded-xl bg-primary px-3 py-2 text-xs font-medium text-primary-foreground hover:opacity-90 sm:px-3.5 sm:text-sm"
             >
               Começar
             </Link>
@@ -253,17 +253,17 @@ export default function HomePage() {
             <BrandMark />
             <span>· Fidelidade digital para negócios locais</span>
           </div>
-          <div className="flex flex-wrap gap-4">
-            <Link href="/demo" className="hover:text-foreground">
+          <div className="flex flex-wrap gap-2">
+            <Link href="/demo" className="inline-flex min-h-10 items-center px-2 hover:text-foreground">
               Simulador
             </Link>
-            <Link href="/privacidade" className="hover:text-foreground">
+            <Link href="/privacidade" className="inline-flex min-h-10 items-center px-2 hover:text-foreground">
               Privacidade
             </Link>
-            <Link href="/termos" className="hover:text-foreground">
+            <Link href="/termos" className="inline-flex min-h-10 items-center px-2 hover:text-foreground">
               Termos
             </Link>
-            <Link href="/login" className="hover:text-foreground">
+            <Link href="/login" className="inline-flex min-h-10 items-center px-2 hover:text-foreground">
               Acessar painel
             </Link>
           </div>
