@@ -170,7 +170,7 @@ export function DemoPlayground({ allowLogin = false }: { allowLogin?: boolean })
           <CardHeader className="pb-3">
             <CardTitle className="text-sm">Histórico da simulação</CardTitle>
             <CardDescription>
-              Em produção, cada operação gera registro imutável com idempotência e auditoria.
+              Esta simulação não altera o saldo dos seus cartões.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -313,8 +313,7 @@ export function DemoPlayground({ allowLogin = false }: { allowLogin?: boolean })
               label="QR Code de demonstração"
             />
             <p className="text-xs text-muted-foreground">
-              QR Code ilustrativo. Na versão autenticada, o token é assinado com HMAC-SHA256 e
-              expira em 5 minutos.
+              QR Code ilustrativo. Na carteira, o código expira em 5 minutos por segurança.
             </p>
             <Link
               href="/cadastro"
