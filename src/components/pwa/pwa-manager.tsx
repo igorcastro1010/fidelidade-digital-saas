@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Bell, CheckCircle2, Download, RefreshCw, Share2, Smartphone } from "lucide-react";
+import { Bell, CheckCircle2, Download, RefreshCw, Share2, Smartphone, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -151,12 +151,25 @@ export function PwaManager({ children }: { children?: React.ReactNode }) {
       {children}
 
       {updateWaiting && (
-        <div className="fixed right-4 bottom-24 z-50 flex items-center gap-2 rounded-2xl border border-border bg-surface p-3 shadow-lg lg:bottom-4">
+        <div
+          role="status"
+          className="fixed right-3 bottom-3 left-3 z-50 flex items-center justify-between gap-2 rounded-2xl border border-border bg-surface p-3 shadow-lg sm:right-4 sm:bottom-4 sm:left-auto"
+        >
           <span className="text-xs font-medium text-foreground">Nova versão disponível</span>
-          <Button size="sm" variant="accent" onClick={handleUpdate}>
-            <RefreshCw className="h-3.5 w-3.5" />
-            Atualizar
-          </Button>
+          <div className="flex items-center gap-1.5">
+            <Button size="sm" variant="accent" onClick={handleUpdate}>
+              <RefreshCw className="h-3.5 w-3.5" />
+              Atualizar
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              aria-label="Fechar aviso de atualização"
+              onClick={() => setUpdateWaiting(null)}
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
       )}
 
