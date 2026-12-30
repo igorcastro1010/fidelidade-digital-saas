@@ -8,7 +8,7 @@ export function BrandMark({
   showText?: boolean;
 }) {
   return (
-    <span className={cn("inline-flex items-center gap-2 font-semibold tracking-tight", className)}>
+    <span className={cn("inline-flex min-h-10 items-center gap-2 py-1 font-semibold tracking-tight", className)}>
       <span
         aria-hidden="true"
         className="flex h-7 w-7 items-center justify-center rounded-lg bg-foreground text-background"
