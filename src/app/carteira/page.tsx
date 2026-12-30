@@ -305,7 +305,7 @@ export default function CarteiraPage() {
                   <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-5">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <h3 className="text-sm font-semibold text-foreground">{rew.title}</h3>
+                        <h2 className="text-sm font-semibold text-foreground">{rew.title}</h2>
                         <Badge
                           variant={
                             rew.status === "available"

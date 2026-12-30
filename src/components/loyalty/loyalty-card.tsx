@@ -125,9 +125,9 @@ export function LoyaltyCard({
             <p className="wrap-anywhere text-[11px] font-medium tracking-wider text-white/70 uppercase">
               {tenantName}
             </p>
-            <h3 className="wrap-anywhere text-base font-semibold tracking-tight text-white">
+            <h2 className="wrap-anywhere text-base font-semibold tracking-tight text-white">
               {campaignName}
-            </h3>
+            </h2>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
