@@ -249,6 +249,14 @@ export default function AdminPage() {
       </header>
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+        <div className="space-y-1">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+            Administração da plataforma
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Gerencie estabelecimentos, planos, assinaturas e registros de auditoria.
+          </p>
+        </div>
         {!data ? (
           <div className="h-48 animate-pulse rounded-2xl bg-surface-muted" />
         ) : (
