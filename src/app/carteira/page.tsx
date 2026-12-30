@@ -280,7 +280,7 @@ export default function CarteiraPage() {
                             code: card.customerPublicCode,
                           })
                         }
-                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/25"
+                        className="inline-flex min-h-11 min-w-11 cursor-pointer items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/25"
                       >
                         <QrCode className="h-3.5 w-3.5" />
                         Mostrar QR Code
@@ -361,7 +361,7 @@ export default function CarteiraPage() {
                 <Card key={item.id}>
                   <CardContent className="flex items-center justify-between gap-3 py-4">
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-foreground">
+                      <p className="wrap-anywhere text-sm font-medium text-foreground">
                         {item.tenantName} · {item.campaignName}
                       </p>
                       <p className="text-xs text-muted-foreground">
@@ -426,7 +426,7 @@ export default function CarteiraPage() {
           if (!open) setQrModal(null);
         }}
         title={qrModal?.title || "QR Code"}
-        description="Apresente ao atendente no balcão. Por segurança, este token expira em 5 minutos."
+        description="Apresente ao atendente no balcão. Por segurança, este código expira em 5 minutos."
       >
         {qrModal && (
           <div className="flex flex-col items-center gap-4 py-2">
