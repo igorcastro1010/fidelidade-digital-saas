@@ -119,15 +119,15 @@ export function QrScanner({ onScan }: { onScan: (value: string) => void }) {
             setManual("");
           }
         }}
-        className="flex gap-2"
+        className="flex flex-col gap-2 sm:flex-row"
       >
         <Input
-          placeholder="Colar token QR, código ou e-mail do cliente..."
+          placeholder="Cole o código do cartão, nome ou e-mail"
           value={manual}
           onChange={(e) => setManual(e.target.value)}
-          aria-label="Buscar cliente ou código QR"
+          aria-label="Cole o código do cartão, nome ou e-mail do cliente"
         />
-        <Button type="submit" variant="outline">
+        <Button type="submit" variant="outline" className="w-full sm:w-auto">
           <Search className="h-4 w-4" />
           Buscar
         </Button>
